@@ -53,6 +53,7 @@ git push
 | Spring | `05-spring-boot/` |
 | Drupal | `06-drupal/` |
 | REST API | `07-rest-api/` |
+| System design (HLD, case studies) | `08-system-design/` |
 
 ## Tips
 
