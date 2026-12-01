@@ -47,6 +47,9 @@
   * [JPA / Hibernate](05-spring-boot/interview/jpa-hibernate.md)
   * [Security](05-spring-boot/interview/security.md)
   * [Trick questions](05-spring-boot/interview/tricks.md)
+  * [Internals and @Transactional](05-spring-boot/interview/transactional-and-internals.md)
+  * [Testing](05-spring-boot/interview/testing.md)
+  * [Microservices, Kafka, observability](05-spring-boot/interview/microservices-spring-cloud.md)
   * [Q&A bank](05-spring-boot/interview/interview-qa.md)
 
 * **Concepts**
@@ -57,6 +60,12 @@
   * [Data structures](03-dsa-and-interview/concepts/data-structures.md)
   * [Collections](03-dsa-and-interview/concepts/collections.md)
   * [Java 8](03-dsa-and-interview/concepts/java8.md)
+  * [JVM internals](03-dsa-and-interview/concepts/jvm-internals.md)
+  * [Garbage collection](03-dsa-and-interview/concepts/garbage-collection.md)
+  * [Java memory model](03-dsa-and-interview/concepts/java-memory-model.md)
+  * [Concurrency deep dive](03-dsa-and-interview/concepts/concurrency-deep-dive.md)
+  * [Modern Java 9 to 21](03-dsa-and-interview/concepts/modern-java-17-21.md)
+  * [Senior Java Q&A bank](03-dsa-and-interview/concepts/java-senior-qa-bank.md)
 
 * **System Design**
   * [System Design home](08-system-design/README.md)
@@ -87,10 +96,34 @@
   * [Trees](03-dsa-and-interview/algorithms/trees.md)
   * [Graphs](03-dsa-and-interview/algorithms/graphs.md)
   * [Dynamic programming](03-dsa-and-interview/algorithms/dp.md)
+  * [Advanced patterns](03-dsa-and-interview/algorithms/advanced-patterns.md)
 
 * **LeetCode**
   * [Overview](04-leetcode/README.md)
   * [Problems index](04-leetcode/Leetcode/README.md)
+  * [Patterns and tracker](04-leetcode/patterns-tracker.md)
+* **LLD**
+  * [LLD home](09-lld/README.md)
+  * [LRU cache](09-lld/lru-cache.md)
+  * [Parking lot](09-lld/parking-lot.md)
+  * [Rate limiter](09-lld/rate-limiter.md)
+  * [Movie seat booking](09-lld/movie-seat-booking.md)
+  * [Splitwise](09-lld/splitwise.md)
+  * [Elevator](09-lld/elevator.md)
+* **Database**
+  * [Database home](10-database/README.md)
+  * [SQL practice](10-database/sql-practice.md)
+  * [Indexes and tuning](10-database/indexes-and-query-tuning.md)
+  * [Transactions and locking](10-database/transactions-and-locking.md)
+* **DevOps**
+  * [DevOps home](11-devops/README.md)
+  * [Docker](11-devops/docker.md)
+  * [Kubernetes](11-devops/kubernetes.md)
+  * [CI/CD and cloud](11-devops/ci-cd-and-cloud.md)
+* **Career**
+  * [12-week plan](12-career/README.md)
+  * [Behavioural and project stories](12-career/behavioural-and-project-stories.md)
+  * [Offer and negotiation](12-career/offer-and-negotiation.md)
 
 * **Drupal**
   * [Drupal home](06-drupal/README.md)

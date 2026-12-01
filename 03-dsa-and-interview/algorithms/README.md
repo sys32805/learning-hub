@@ -26,3 +26,6 @@ Also on GitHub: [bits](https://github.com/sys32805/learning-hub/tree/main/03-dsa
 3. Do a related [LeetCode](04-leetcode/README.md) problem  
 
 Back: [Interview roadmap](03-dsa-and-interview/INTERVIEW-PREP.md) · [DSA hub](03-dsa-and-interview/README.md)
+
+## Advanced patterns
+Heap, backtracking, trie, union-find, topological sort, Dijkstra, intervals, greedy, monotonic stack: [advanced-patterns.md](03-dsa-and-interview/algorithms/advanced-patterns.md). Problem list: [LeetCode patterns](04-leetcode/patterns-tracker.md).

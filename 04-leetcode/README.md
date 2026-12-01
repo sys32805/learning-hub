@@ -4,3 +4,4 @@
 
 - Problem list: [Leetcode index](04-leetcode/Leetcode/README.md)
 - After: [DSA & Interview](03-dsa-and-interview/README.md)
+- Pattern-wise plan (about 150 problems) with tracker: [Patterns and tracker](04-leetcode/patterns-tracker.md)

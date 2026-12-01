@@ -20,3 +20,14 @@ Learn ideas here with short explanations and examples. Click **Open on GitHub** 
 3. Drill the same idea in [Algorithms](03-dsa-and-interview/algorithms/README.md) then [LeetCode](04-leetcode/README.md).
 
 **All concept source folders:** [GitHub concepts/](https://github.com/sys32805/learning-hub/tree/main/03-dsa-and-interview/concepts)
+
+## Senior Java (JVM, concurrency, modern Java)
+
+| Topic | What you learn | Page |
+|-------|----------------|------|
+| JVM internals | Class loading, memory areas, JIT | [Open page](03-dsa-and-interview/concepts/jvm-internals.md) |
+| Garbage collection | Generations, G1, ZGC, tuning, leaks | [Open page](03-dsa-and-interview/concepts/garbage-collection.md) |
+| Java memory model | volatile, happens-before, CAS | [Open page](03-dsa-and-interview/concepts/java-memory-model.md) |
+| Concurrency | ConcurrentHashMap, locks, pools, CompletableFuture, deadlocks | [Open page](03-dsa-and-interview/concepts/concurrency-deep-dive.md) |
+| Modern Java | Records, sealed, pattern matching, virtual threads | [Open page](03-dsa-and-interview/concepts/modern-java-17-21.md) |
+| Rapid-fire Q&A | 42 senior questions | [Open page](03-dsa-and-interview/concepts/java-senior-qa-bank.md) |

@@ -39,3 +39,15 @@ Use the **left menu** for everything. Quick header: Home · Roadmap · OOPs · S
 | Advanced | [04-advanced](03-dsa-and-interview/oops/04-advanced-oops-interview.md) |
 
 [How to add notes](HOW-TO-ADD-CONTENT.md)
+
+## Senior interview prep (30 LPA track)
+| Track | Open |
+|-------|------|
+| 12-week plan | [study plan](12-career/README.md) |
+| Java internals | [JVM](03-dsa-and-interview/concepts/jvm-internals.md) / [GC](03-dsa-and-interview/concepts/garbage-collection.md) / [JMM](03-dsa-and-interview/concepts/java-memory-model.md) / [Concurrency](03-dsa-and-interview/concepts/concurrency-deep-dive.md) / [Modern Java](03-dsa-and-interview/concepts/modern-java-17-21.md) / [Q&A](03-dsa-and-interview/concepts/java-senior-qa-bank.md) |
+| Low-level design | [LLD home](09-lld/README.md) |
+| Database and SQL | [Database home](10-database/README.md) |
+| DevOps | [DevOps home](11-devops/README.md) |
+| Spring depth | [Internals](05-spring-boot/interview/transactional-and-internals.md) / [Testing](05-spring-boot/interview/testing.md) / [Microservices](05-spring-boot/interview/microservices-spring-cloud.md) |
+| DSA volume | [LeetCode patterns](04-leetcode/patterns-tracker.md) / [Advanced patterns](03-dsa-and-interview/algorithms/advanced-patterns.md) |
+| Behavioural | [Stories and project](12-career/behavioural-and-project-stories.md) / [Offer](12-career/offer-and-negotiation.md) |

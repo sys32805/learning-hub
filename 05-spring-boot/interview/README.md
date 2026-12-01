@@ -28,3 +28,10 @@ Checklist: [daily-revision](05-spring-boot/interview/daily-revision.md)
 5. Practice the [WHY bank](05-spring-boot/interview/why-answers.md) — interviewers dig here  
 
 Projects: [Spring-Boot-Advanced-Projects](https://github.com/sys32805/learning-hub/tree/main/05-spring-boot/02-projects/Spring-Boot-Advanced-Projects)
+
+## Senior depth (days 9 to 11)
+| Day | Topic | What you will learn |
+|-----|-------|---------------------|
+| 9 | [Internals and @Transactional](05-spring-boot/interview/transactional-and-internals.md) | Bean lifecycle, proxies, self-invocation, propagation, rollback traps, auto-config |
+| 10 | [Testing](05-spring-boot/interview/testing.md) | Mockito, slices, Testcontainers, strategy |
+| 11 | [Microservices, Kafka, observability](05-spring-boot/interview/microservices-spring-cloud.md) | Resilience4j, saga, outbox, Micrometer, tracing |

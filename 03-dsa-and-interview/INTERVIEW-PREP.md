@@ -56,3 +56,8 @@ Use this path every day. Notes on the **site**, code on **GitHub**, practice in 
 3. Solve **one** LeetCode  
 
 [DSA hub](03-dsa-and-interview/README.md)
+
+---
+
+## Senior track (30 LPA)
+Full dated plan: [12-week plan](12-career/README.md). Added tracks: [LLD](09-lld/README.md) / [Database](10-database/README.md) / [DevOps](11-devops/README.md) / [Java internals and concurrency](03-dsa-and-interview/concepts/README.md) / [Behavioural and project](12-career/behavioural-and-project-stories.md).
