@@ -8,6 +8,7 @@
 * **REST API**
   * [REST API](07-rest-api/README.md)
   * [REST interview questions](07-rest-api/interview-questions.md)
+  * [API design (senior)](07-rest-api/api-design-senior.md)
 
 * **OOPs**
   * [OOPs home](03-dsa-and-interview/oops/README.md)
@@ -50,6 +51,7 @@
   * [Internals and @Transactional](05-spring-boot/interview/transactional-and-internals.md)
   * [Testing](05-spring-boot/interview/testing.md)
   * [Microservices, Kafka, observability](05-spring-boot/interview/microservices-spring-cloud.md)
+  * [Secure coding (OWASP)](05-spring-boot/interview/owasp-secure-coding.md)
   * [Q&A bank](05-spring-boot/interview/interview-qa.md)
 
 * **Concepts**
@@ -66,6 +68,8 @@
   * [Concurrency deep dive](03-dsa-and-interview/concepts/concurrency-deep-dive.md)
   * [Modern Java 9 to 21](03-dsa-and-interview/concepts/modern-java-17-21.md)
   * [Senior Java Q&A bank](03-dsa-and-interview/concepts/java-senior-qa-bank.md)
+  * [Output and trick questions](03-dsa-and-interview/concepts/java-output-questions.md)
+  * [Java DSA cheat sheet](03-dsa-and-interview/concepts/java-dsa-cheatsheet.md)
 
 * **System Design**
   * [System Design home](08-system-design/README.md)
@@ -85,6 +89,9 @@
   * [Case: news feed](08-system-design/case-news-feed-twitter.md)
   * [Case: distributed KV store](08-system-design/case-distributed-cache-or-kv-store.md)
   * [Case: ride hailing & booking](08-system-design/case-ride-hailing-or-booking.md)
+  * [Case: job scheduler](08-system-design/case-job-scheduler.md)
+  * [Case: search autocomplete](08-system-design/case-typeahead-search.md)
+  * [Case: file storage](08-system-design/case-file-storage.md)
   * [Q&A bank](08-system-design/interview-qa-bank.md)
 * **Algorithms**
   * [Algorithms home](03-dsa-and-interview/algorithms/README.md)
@@ -110,6 +117,9 @@
   * [Movie seat booking](09-lld/movie-seat-booking.md)
   * [Splitwise](09-lld/splitwise.md)
   * [Elevator](09-lld/elevator.md)
+  * [Vending machine](09-lld/vending-machine.md)
+  * [Logger framework](09-lld/logger-framework.md)
+  * [Notification service](09-lld/notification-service.md)
 * **Database**
   * [Database home](10-database/README.md)
   * [SQL practice](10-database/sql-practice.md)
@@ -122,6 +132,10 @@
   * [CI/CD and cloud](11-devops/ci-cd-and-cloud.md)
 * **Career**
   * [12-week plan](12-career/README.md)
+  * [Readiness scorecard](12-career/readiness-scorecard.md)
+  * [Revision system](12-career/revision-system.md)
+  * [Interview rounds](12-career/interview-rounds.md)
+  * [Resume and profile](12-career/resume-and-profile.md)
   * [Behavioural and project stories](12-career/behavioural-and-project-stories.md)
   * [Offer and negotiation](12-career/offer-and-negotiation.md)
 

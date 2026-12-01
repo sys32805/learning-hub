@@ -31,3 +31,5 @@ Learn ideas here with short explanations and examples. Click **Open on GitHub** 
 | Concurrency | ConcurrentHashMap, locks, pools, CompletableFuture, deadlocks | [Open page](03-dsa-and-interview/concepts/concurrency-deep-dive.md) |
 | Modern Java | Records, sealed, pattern matching, virtual threads | [Open page](03-dsa-and-interview/concepts/modern-java-17-21.md) |
 | Rapid-fire Q&A | 42 senior questions | [Open page](03-dsa-and-interview/concepts/java-senior-qa-bank.md) |
+| Output and trick questions | Predict the output: strings, boxing, init order, streams, threads | [Open page](03-dsa-and-interview/concepts/java-output-questions.md) |
+| Java DSA cheat sheet | API snippets, Big-O table, interview habits | [Open page](03-dsa-and-interview/concepts/java-dsa-cheatsheet.md) |

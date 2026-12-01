@@ -51,3 +51,5 @@ Use the **left menu** for everything. Quick header: Home · Roadmap · OOPs · S
 | Spring depth | [Internals](05-spring-boot/interview/transactional-and-internals.md) / [Testing](05-spring-boot/interview/testing.md) / [Microservices](05-spring-boot/interview/microservices-spring-cloud.md) |
 | DSA volume | [LeetCode patterns](04-leetcode/patterns-tracker.md) / [Advanced patterns](03-dsa-and-interview/algorithms/advanced-patterns.md) |
 | Behavioural | [Stories and project](12-career/behavioural-and-project-stories.md) / [Offer](12-career/offer-and-negotiation.md) |
+| Career toolkit | [Scorecard](12-career/readiness-scorecard.md) / [Revision system](12-career/revision-system.md) / [Interview rounds](12-career/interview-rounds.md) / [Resume](12-career/resume-and-profile.md) |
+| More practice | [Output questions](03-dsa-and-interview/concepts/java-output-questions.md) / [DSA cheat sheet](03-dsa-and-interview/concepts/java-dsa-cheatsheet.md) / [API design](07-rest-api/api-design-senior.md) / [Secure coding](05-spring-boot/interview/owasp-secure-coding.md) |

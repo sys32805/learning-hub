@@ -33,3 +33,51 @@ while (lo <= hi) {
 ## Next
 
 [trees.md](03-dsa-and-interview/algorithms/trees.md)
+
+---
+
+## Deep dive: binary search beyond "find x"
+
+### The safe template (first index where condition is true)
+```java
+int lo = 0, hi = n;                      // search space [lo, hi), hi = n means "not found / past the end"
+while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;        // no overflow
+    if (check(mid)) hi = mid;            // mid could be the answer, keep it
+    else lo = mid + 1;
+}
+return lo;                               // first index where check is true (or n)
+```
+Everything is the same problem: find the **boundary** between false and true in a monotonic predicate. `check` for lower bound is `a[mid] >= target`, for upper bound `a[mid] > target`.
+
+### Search on the answer
+The answer is a number in a range and feasibility is monotonic.
+```java
+// Koko eating bananas: minimum speed k to finish in h hours
+int minEatingSpeed(int[] piles, int h) {
+    int lo = 1, hi = Arrays.stream(piles).max().getAsInt();
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        long hours = 0;
+        for (int p : piles) hours += (p + mid - 1) / mid;        // ceil division
+        if (hours <= h) hi = mid; else lo = mid + 1;
+    }
+    return lo;
+}
+```
+Other problems of this type: ship packages within D days, split array largest sum, minimise the maximum distance, capacity problems, square root.
+
+### Rotated sorted array
+At least one half `[lo, mid]` or `[mid, hi]` is sorted. Check if the target lies inside the sorted half, otherwise go to the other half. Duplicates break this and make the worst case O(n).
+
+### Bounds and pitfalls
+- `(lo + hi) / 2` can overflow. Use `lo + (hi - lo) / 2`.
+- Infinite loop when `lo = mid` with `mid` rounding down. Use the half-open template above.
+- Off-by-one: decide up front whether `hi` is inclusive.
+- Floating point search: loop a fixed number of iterations (for example 100) instead of comparing equality.
+- Java helpers: `Arrays.binarySearch` (returns `-(insertionPoint) - 1` when absent), `Collections.binarySearch`, `TreeMap.floorKey/ceilingKey`.
+
+### Complexity
+O(log n) per search. For search on the answer: O(log(range) * cost of check).
+
+**Practice:** [LeetCode patterns, section 5](04-leetcode/patterns-tracker.md).

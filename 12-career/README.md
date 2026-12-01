@@ -44,3 +44,15 @@ Four full mocks is the minimum. Use a friend, a senior colleague, or a platform 
 | Week | DSA solved | Pages revised | Mock done | Weak areas |
 |------|-----------|---------------|-----------|-----------|
 | 1 | | | | |
+
+## All career pages
+| Page | Use it for |
+|------|-----------|
+| [Readiness scorecard](12-career/readiness-scorecard.md) | Rate yourself every 2 weeks and pick what to study |
+| [Revision system](12-career/revision-system.md) | Spaced repetition, problem log, weak-area tracker, mock log |
+| [Interview rounds](12-career/interview-rounds.md) | What each round tests and how to approach it |
+| [Resume and profile](12-career/resume-and-profile.md) | Resume bullets, LinkedIn, GitHub, applying |
+| [Stories and project deep-dive](12-career/behavioural-and-project-stories.md) | STAR stories, project sheet |
+| [Offer and negotiation](12-career/offer-and-negotiation.md) | Compensation and negotiating |
+
+Start with the scorecard today. It shows which of the 12 weeks matter most for you.

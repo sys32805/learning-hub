@@ -34,6 +34,9 @@ An LLD round is 45 to 60 minutes. You get a problem such as "design a parking lo
 | 4 | Movie seat booking | Concurrency, seat locking, state | [Movie seat booking](09-lld/movie-seat-booking.md) |
 | 5 | Splitwise | Graph of balances, strategy for splits | [Splitwise](09-lld/splitwise.md) |
 | 6 | Elevator | State machine, scheduling strategy | [Elevator](09-lld/elevator.md) |
+| 7 | Vending machine | State pattern, integer money | [Vending machine](09-lld/vending-machine.md) |
+| 8 | Logging framework | Appenders, formatters, async queue | [Logger framework](09-lld/logger-framework.md) |
+| 9 | Notification service | Strategy, Decorator (retry), async | [Notification service](09-lld/notification-service.md) |
 
 ## Also practise (same approach)
 Vending machine (State), Logger framework (Chain of Responsibility, Singleton), Notification service (Observer, Strategy), Tic-tac-toe or chess (board model), Library management, ATM (State), Hotel booking, Food delivery order flow.

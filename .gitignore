@@ -4,3 +4,11 @@
 **/*.class
 **/node_modules/
 **/.mvn/wrapper/*.jar
+**/*.iml
+**/*.jar
+**/workspace.xml
+**/.DS_Store
+**/*.log
+**/build/
+**/.gradle/
+**/out/

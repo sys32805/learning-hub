@@ -228,3 +228,5 @@ Same shape for all errors helps clients.
 5. Auth, validation, pagination, clear errors = production-ready API  
 
 **Next:** [REST API interview questions](07-rest-api/interview-questions.md)
+
+**Senior level:** [API design for senior engineers](07-rest-api/api-design-senior.md) covers pagination, idempotency, versioning, error models and long-running operations.

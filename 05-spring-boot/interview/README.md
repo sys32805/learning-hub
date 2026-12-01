@@ -35,3 +35,4 @@ Projects: [Spring-Boot-Advanced-Projects](https://github.com/sys32805/learning-h
 | 9 | [Internals and @Transactional](05-spring-boot/interview/transactional-and-internals.md) | Bean lifecycle, proxies, self-invocation, propagation, rollback traps, auto-config |
 | 10 | [Testing](05-spring-boot/interview/testing.md) | Mockito, slices, Testcontainers, strategy |
 | 11 | [Microservices, Kafka, observability](05-spring-boot/interview/microservices-spring-cloud.md) | Resilience4j, saga, outbox, Micrometer, tracing |
+| 12 | [Secure coding (OWASP)](05-spring-boot/interview/owasp-secure-coding.md) | Injection, IDOR, JWT, passwords, secrets, headers |

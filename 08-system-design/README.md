@@ -67,3 +67,21 @@ Draw with boxes only. Do not spend time on tools. Practice saying numbers out lo
 - HTTP API design: [REST API basics](07-rest-api/README.md) and [REST interview questions](07-rest-api/interview-questions.md).
 
 **Next:** [Fundamentals and estimation](08-system-design/fundamentals-and-estimation.md)
+
+---
+
+## More cases (days 15 to 17)
+| Day | Case | Page |
+|-----|------|------|
+| 15 | Distributed job scheduler (claiming, leases, retries) | [Job scheduler](08-system-design/case-job-scheduler.md) |
+| 16 | Search autocomplete (trie, top-K, snapshots) | [Typeahead search](08-system-design/case-typeahead-search.md) |
+| 17 | File storage and sharing (chunking, dedupe, sync) | [File storage](08-system-design/case-file-storage.md) |
+
+## Answer framework (use for every case)
+1. **Requirements:** functional, non-functional, out of scope. Ask clarifying questions for 3 to 5 minutes.
+2. **Estimation:** users, requests per second, storage, bandwidth. Round numbers, show your working.
+3. **API and data model:** the few key endpoints and tables.
+4. **High-level design:** boxes and arrows, one request traced end to end.
+5. **Deep dive:** the hardest 1 or 2 components (the interviewer will steer you).
+6. **Bottlenecks and failures:** what breaks first, how you detect and recover.
+7. **Trade-offs:** say what you chose, what you gave up, and what you would change at 10x scale.

@@ -1,9 +1,8 @@
 /**
  * Personal login gate for Learning Hub (client-side only).
  *
- * Default account (change after first deploy):
- *   username: learner
- *   password: Learn@2026
+ * Never write the password in this file. Only the SHA-256 hash below is stored.
+ * This gate only hides the UI. Anyone can still read the .md files in a public repo.
  *
  * To set a new password:
  *   1. Run: node -e "console.log(require('crypto').createHash('sha256').update('YOUR_PASSWORD').digest('hex'))"
