@@ -1,0 +1,31 @@
+/* Learning Hub interactive layer */
+.lh-quiz { margin: 18px 0; }
+.lh-q { border: 1px solid #dde5e1; border-left: 4px solid #0f766e; border-radius: 8px; padding: 14px 16px; margin: 14px 0; background: #fafcfb; }
+.lh-q-title { font-weight: 600; margin-bottom: 8px; }
+.lh-q-num { display: inline-block; background: #0f766e; color: #fff; border-radius: 6px; padding: 0 7px; margin-right: 6px; font-size: 0.8rem; }
+.lh-q-code { margin: 8px 0 !important; }
+.lh-opts { display: flex; flex-direction: column; gap: 8px; }
+.lh-opt { text-align: left; border: 1px solid #c5d4cc; background: #fff; border-radius: 8px; padding: 9px 12px; cursor: pointer; font-size: 0.95rem; color: #2c3e50; }
+.lh-opt:hover:not(:disabled) { border-color: #0f766e; background: #f0faf8; }
+.lh-opt:disabled { cursor: default; }
+.lh-opt.lh-right { border-color: #15803d; background: #e8f7ee; }
+.lh-opt.lh-wrong { border-color: #b91c1c; background: #fdecec; }
+.lh-fb { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 0.93rem; }
+.lh-fb.show { display: block; }
+.lh-fb.ok { background: #e8f7ee; }
+.lh-fb.bad { background: #fdecec; }
+
+.lh-diagram { text-align: center; margin: 16px 0; overflow-x: auto; }
+
+.lh-donebar { margin: 0 0 14px; }
+.lh-donebtn { border: 1px solid #0f766e; background: #fff; color: #0f766e; border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+.lh-donebtn.on { background: #0f766e; color: #fff; }
+.sidebar-nav a.lh-done::after { content: " \2713"; color: #15803d; font-weight: 700; }
+
+.lh-prog { background: #e3ece8; border-radius: 999px; height: 12px; overflow: hidden; }
+.lh-prog-bar { background: #0f766e; height: 100%; transition: width .3s; }
+.lh-prog-text { font-size: 0.85rem; color: #5c6f66; margin-top: 6px; }
+
+.markdown-section details { border: 1px solid #dde5e1; border-radius: 8px; padding: 8px 14px; margin: 12px 0; background: #fff; }
+.markdown-section details > summary { cursor: pointer; font-weight: 600; color: #0f766e; }
+.markdown-section details[open] > summary { margin-bottom: 8px; }

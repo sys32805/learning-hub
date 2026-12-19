@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css" />
+  <link rel="stylesheet" href="/learning-hub/assets/interactive.css?v=1" />
   <style>
     /* Login + header only — no Docsify theme overrides */
     body { margin: 0; }
@@ -180,6 +181,7 @@
           <a data-path="/" href="/learning-hub/#/">Home</a>
           <a data-path="/03-dsa-and-interview/INTERVIEW-PREP" href="/learning-hub/#/03-dsa-and-interview/INTERVIEW-PREP">Roadmap</a>
           <a data-path="/03-dsa-and-interview/oops/README" href="/learning-hub/#/03-dsa-and-interview/oops/README">OOPs</a>
+          <a data-path="/13-senior-lab/README" href="/learning-hub/#/13-senior-lab/README">Senior Lab</a>
           <a data-path="/05-spring-boot/interview/README" href="/learning-hub/#/05-spring-boot/interview/README">Spring</a>
           <a data-path="/07-rest-api/README" href="/learning-hub/#/07-rest-api/README">REST API</a>
           <a data-path="/07-rest-api/interview-questions" href="/learning-hub/#/07-rest-api/interview-questions">REST Q&amp;A</a>
@@ -267,7 +269,8 @@
         }
 
         // Plugins must register on $docsify.plugins BEFORE docsify.min.js inits
-        load('https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js')
+        load('/learning-hub/assets/interactive.js?v=1')
+          .then(function () { return load('https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js'); })
           .then(function () { return load('https://cdn.jsdelivr.net/npm/docsify-copy-code@2/dist/docsify-copy-code.min.js'); })
           .then(function () { return load('https://cdn.jsdelivr.net/npm/docsify-pagination@2/dist/docsify-pagination.min.js'); })
           .then(function () { return load('https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js'); })

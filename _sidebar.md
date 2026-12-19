@@ -1,6 +1,11 @@
 * [Home](README.md)
 * [How to add notes](HOW-TO-ADD-CONTENT.md)
 
+* **Senior Lab (Java + Spring, hands-on)**
+  * [Start here](13-senior-lab/README.md)
+  * [Java bridge](13-senior-lab/java-bridge.md)
+  * [Spring Boot scenarios](13-senior-lab/spring-boot-scenarios.md)
+  * [Production debugging](13-senior-lab/production-debugging.md)
 * **Interview prep**
   * [Roadmap](03-dsa-and-interview/INTERVIEW-PREP.md)
   * [DSA hub](03-dsa-and-interview/README.md)

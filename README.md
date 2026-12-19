@@ -5,7 +5,14 @@
 
 Use the **left menu** for everything. Quick header: Home · Roadmap · OOPs · Spring · REST · Concepts · System Design · Algorithms · LeetCode · Drupal.
 
+## Your progress
+
+<div id="hub-progress"></div>
+
 ## Tracks
+| Track | Open |
+|-------|------|
+| **Senior Lab (start here)** | [Interactive Java + Spring practice](13-senior-lab/README.md) |
 
 | Track | Open |
 |-------|------|
