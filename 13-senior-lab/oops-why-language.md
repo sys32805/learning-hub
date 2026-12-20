@@ -39,6 +39,8 @@ names.add(42);                       // compile error: int cannot be converted t
 
 **Say it:** Java 5 had to run on old JVMs and keep old libraries linkable, so the compiler checks the types and then erases them: `List<String>` and `List<Integer>` are both `List` at run time. Run on JDK 25.0.3: `new ArrayList<String>().getClass() == new ArrayList<Integer>().getClass()` is `true`. Consequences: no `new T[]`, no `instanceof List<String>`, no overloads that differ only in type arguments, and no primitives as type arguments.
 
+**Why no `new T[]`:** Arrays are *reified* (an array knows its element type at run time) and *covariant* (a `String[]` is an `Object[]`), and every store is checked. Generics are *erased* and *invariant*. After erasure, `new T[n]` would be `new Object[n]`, so the array could not check what is stored in it, and a `List<String>[]` could be filled with a `List<Integer>` and fail much later. The compiler refuses with "generic array creation" (run on JDK 25.0.3). The array check itself: storing an `Integer` into a `String[]` viewed as `Object[]` threw `ArrayStoreException`. This is why `ArrayList` keeps an `Object[]` inside and casts on read. If you need one, use a `List<T>`, or `(T[]) new Object[n]` with a documented unchecked warning, or `Array.newInstance(type, n)` when a `Class<T>` is passed in.
+
 **Example:** The compiler adds a bridge method when a class implements `Comparable<Money>`, so that the erased `compareTo(Object)` still exists and forwards to your `compareTo(Money)`.
 
 **Interviewer follows up:** "So can the type safety be broken at run time?"
@@ -160,6 +162,8 @@ Never write `catch (Exception e) { }` or log and rethrow the same exception at e
 
 **Production failure:** A service saves the order row, then throws a checked `PaymentDeclinedException`. The default settings commit the order row, and the order exists with no payment. A second trap: catching the exception inside the transactional method and returning normally also commits, because the proxy never sees the exception.
 
+**The rollback-only trap (Spring behaviour, not executed here):** An outer `@Transactional` method calls a method on another `@Transactional` bean (default propagation `REQUIRED`, so it joins the same transaction). The inner method throws a `RuntimeException`. The inner proxy sees it and marks the shared transaction *rollback-only*. The outer method catches the exception and returns normally. At commit, Spring sees the rollback-only mark and throws `UnexpectedRollbackException` ("Transaction silently rolled back because it has been marked as rollback-only"). The caller thinks the order was saved, and nothing is. Fixes: let the exception propagate, or give the inner method `REQUIRES_NEW` so its failure rolls back only its own transaction. The mechanism is explained once in [Internals and @Transactional](05-spring-boot/interview/transactional-and-internals.md).
+
 **Interviewer follows up:** "What does `finally` do with a `return`?" *A `return` in `finally` replaces the result and discards an exception thrown in the `try`. Never return from `finally`.*
 
 </details>
@@ -185,6 +189,13 @@ Q: A @Transactional method saves a row and then throws a checked Exception, with
 - It is rolled back only if the method is public
 - The proxy rethrows it as unchecked and rolls back
 ? Use rollbackFor to include checked exceptions.
+
+Q: An outer @Transactional method catches a RuntimeException thrown by an inner @Transactional bean (REQUIRED) and returns normally. What happens at commit?
+- The outer transaction commits normally
++ UnexpectedRollbackException, because the shared transaction was marked rollback-only by the inner call
+- The inner changes alone are rolled back
+- Spring retries the inner method
+? Both methods share one transaction, and it cannot be committed once marked rollback-only. REQUIRES_NEW on the inner method separates them.
 
 Q: In try-with-resources, the body throws A and close() throws B. What does the caller see?
 - B, with A lost

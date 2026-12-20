@@ -158,7 +158,9 @@ A record is immutable only if its components are, which is the [C05](13-senior-l
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** After a constructor finishes, every thread that sees the object also sees its `final` fields as they were at the end of construction, even without synchronisation ([JLS 17.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5)). The guarantee does not cover non-final fields, and it is lost if `this` escapes during construction. The costs: a `final` class cannot be mocked by old Mockito versions (Mockito 5 uses the inline mock maker by default and can), and it cannot be proxied by a CGLIB subclass.
+**Say it:** After a constructor finishes, every thread that sees the object also sees its `final` fields as they were at the end of construction, even without synchronisation ([JLS 17.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5)). The guarantee does not cover non-final fields, and it is lost if `this` escapes during construction.
+
+**Mechanism:** The memory model defines a *freeze action* on the final fields at the end of the constructor. A reader that gets the reference to the object sees the frozen values, and also sees anything reachable through those final fields as it was at that moment (for example the contents of a `final List` filled inside the constructor, but not changes made later). A JVM implements the freeze by ordering the field stores before the store that publishes the reference. HotSpot emits a release (store-store) barrier at the end of a constructor that writes final fields. On x86 that costs almost nothing because the hardware already keeps stores in order. On ARM it is a real instruction, and without it a reader could see the default value (`0` or `null`) of a field that was assigned in the constructor. This is why the bug shows up only on some hardware. The costs: a `final` class cannot be mocked by old Mockito versions (Mockito 5 uses the inline mock maker by default and can), and it cannot be proxied by a CGLIB subclass.
 
 **Spring link:** A `final` `@Service` class fails at start-up when Spring needs a CGLIB class proxy. A `final` method in a normal class is skipped silently, so `@Transactional` on it does nothing. Kotlin classes are `final` by default, so the `kotlin-spring` (all-open) compiler plugin opens classes annotated with Spring annotations.
 
@@ -241,7 +243,7 @@ System.out.println(a == new String("ab"));     // false
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The hash code of a `String` is computed once and cached in the object, so map lookups are fast. The key never changes, so it never ends up in the wrong bucket. Many threads can read the same string without a lock. For security, a file path or a database URL that passed a check cannot be modified by another thread before it is used.
+**Say it:** The hash code of a `String` is computed once and cached in the object, so map lookups are fast. The cache is a plain, non-final `int hash` field, and it is thread-safe through a benign data race: two threads may both compute the hash, they get the same value, and an `int` write is atomic, so a thread sees either 0 (and recomputes) or the correct value. The key never changes, so it never ends up in the wrong bucket. Many threads can read the same string without a lock. For security, a file path or a database URL that passed a check cannot be modified by another thread before it is used.
 
 **Example:** A `StringBuilder` is mutable and does not override `equals` or `hashCode`, so it compares by identity. Using one as a `HashMap` key finds nothing by content. A `List<Integer>` used as a key and then changed is the real mutable-key bug (see [C13](13-senior-lab/oops-why-contracts.md)): the entry is stored in the old bucket and the lookup with the new hash misses.
 
@@ -357,11 +359,15 @@ System.out.println(s.size());   // 2 (almost always). With hashCode = id.hashCod
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** `HashMap` spreads the hash (high bits XOR low bits), picks a bucket by `hash & (n - 1)` and walks the chain comparing with `equals`. A bucket with 8 or more entries becomes a balanced tree (Java 8) only when the table has at least 64 slots. Otherwise the table resizes. So a bad `hashCode` that returns a constant turns lookups into a tree walk or list walk instead of one step, though keys that are `Comparable` keep it at O(log n).
+**Say it:** `HashMap` spreads the hash (high bits XOR low bits), picks a bucket by `hash & (n - 1)` and walks the chain comparing with `equals`. A bucket with 8 or more entries becomes a balanced tree (Java 8) only when the table has at least 64 slots. Otherwise the table resizes. So a bad `hashCode` that returns a constant puts every key in one bucket. Keys that are `Comparable` keep lookups at O(log n) in the tree. Keys that are not `Comparable` fall back to searching the whole tree, so a lookup costs O(n).
 
-**JPA:** An entity's `id` is `null` before `persist`. If `equals` and `hashCode` use the `id`, the hash changes when the id is assigned, and an entity already in a `HashSet` is lost. Common fixes: use a natural business key if there is a stable one, or use `equals` on the id (when not null) with a constant `hashCode`, such as `getClass().hashCode()`. Do not let Lombok `@Data` or `@EqualsAndHashCode` touch lazy associations, since they trigger loads.
+**Measured (run on JDK 25.0.3):** a `HashSet` whose keys all return the hash 42, doing 2,000 `contains` calls: 84 ms with 10,000 non-`Comparable` keys, and 713 ms with 40,000 (the cost grows with the number of keys). The same keys made `Comparable`: 13 ms and about 0 ms. A `HashSet` of 100,000 such entities would be slow for every `contains`.
 
-**Interviewer follows up:** "Why use `getClass()` and not `instanceof` in `equals`?" *With `instanceof`, a subclass instance can equal a parent instance in one direction, which breaks symmetry. Records and final classes avoid the issue.*
+**JPA:** An entity's `id` is `null` before `persist`. If `equals` and `hashCode` use the `id`, the hash changes when the id is assigned, and an entity already in a `HashSet` is lost. Common fixes: use a natural business key if there is a stable one, or use `equals` on the id (when not null) with a constant `hashCode`. The constant is a deliberate trade: it is fine for the small sets that entities usually sit in (the lines of one order), and it is wrong for a large set or map of entities. For large sets key by the id value (`Set<Long>`) instead. Do not let Lombok `@Data` or `@EqualsAndHashCode` touch lazy associations, since they trigger loads.
+
+**Hibernate proxies:** For a lazy association, Hibernate returns a generated subclass of your entity. `proxy.getClass()` is that subclass and not `Order.class`. So a `getClass() != o.getClass()` check in `equals`, or `getClass().hashCode()` as the constant, makes a proxy and the real entity with the same id unequal and gives them different hashes, which breaks the contract. Use a fixed constant (for example `return 31;`), and in `equals` use `instanceof Order` (or `Hibernate.getClass(o)`) and read the id through the getter, because a proxy's own fields are empty until it loads.
+
+**Interviewer follows up:** "Why use `getClass()` and not `instanceof` in `equals`?" *With `instanceof`, a subclass instance can equal a parent instance in one direction, which breaks symmetry. Records and final classes avoid the issue. For JPA entities the proxy subclass is the exception: `instanceof` is the safer test there.*
 
 </details>
 
@@ -393,6 +399,20 @@ Q: A List<Integer> key is put in a HashMap and then a value is added to the list
 - A ConcurrentModificationException
 - The entry is removed automatically
 ? The entry stays in the map but is unreachable by normal lookup. Do not mutate keys.
+
+Q: A HashSet holds 100,000 entities that all return the same hashCode and are not Comparable. What does contains cost?
+- O(1)
+- O(log n)
++ O(n), because the tree cannot order them and the lookup searches the bucket
+- It throws an exception
+? Treeified buckets only stay fast for Comparable keys. A constant hash is a trade for small sets only.
+
+Q: Why is getClass().hashCode() a poor constant hash for a Hibernate entity?
+- Class.hashCode is slow
++ A lazy proxy is a generated subclass, so it returns a different class and a different hash than the real entity
+- It changes after persist
+- It cannot be called on entities
+? Use a fixed literal, and instanceof or Hibernate.getClass in equals.
 
 Q: Which is the sound rule for a JPA entity?
 - Use all fields in equals and hashCode
@@ -438,6 +458,23 @@ public class OrderService {                // part of the API
 
 **Say it:** Package-private lets helper classes cooperate inside one package without becoming public API. Every public member is a promise: other code can use it, so you cannot rename or remove it without a break. Starting with the narrowest level keeps that promise small. `protected` is a promise to subclasses in other packages too, so treat it as public API.
 
+**Protected across packages (JLS 6.6.2, run on JDK 25.0.3):** In a subclass in another package, you can call the inherited `protected` method only through a reference whose type is the subclass itself (or a sub-subclass), and through `this`. Through a reference of the parent type, it does not compile.
+
+```java
+// package a:  public class Parent { protected void hook() { } }
+// package b:
+public class Child extends Parent {
+    void t(Parent p, Child c) {
+        c.hook();   // compiles: the reference is a Child
+        p.hook();   // error: hook() has protected access in Parent
+    }
+}
+```
+
+The reason: otherwise `Child` could reach into the protected state of any other `Parent` subclass (a `Sibling`) that it has no relationship with.
+
+**Nested classes and `private`:** An outer class can read an inner class's `private` field, and the reverse, because the access boundary is the top-level class, not the single class. Before Java 11 the compiler generated hidden accessor methods (`access$000`) for this. Since Java 11 the JVM knows nest members ([JEP 181](https://openjdk.org/jeps/181)) and no accessors are needed ([C24](13-senior-lab/oops-why-language.md)).
+
 **Example:** A `payment` package has `PaymentService` (public) and `RetryPolicy` and `GatewayClient` (package-private). Outside code cannot use the helpers, so you can replace them freely. If someone makes them public "for one test", they become API.
 
 **Interviewer follows up:** "Can reflection get around this?"
@@ -461,7 +498,7 @@ public class OrderService {                // part of the API
 
 **What-if:** Make `RetryPolicy` public and `PaymentService` return it. Predict the effect on a later change. *Every caller can now depend on `RetryPolicy`, so renaming it is a breaking change.*
 
-**Trap:** "`protected` means subclasses only." It also allows the whole package.
+**Trap:** "`protected` means subclasses only." It also allows the whole package. And in another package a subclass reaches it only through its own type, not through a parent-typed reference.
 
 **When not to:** Do not hide members that tests must reach just to avoid package-private. Put the test in the same package instead of making the member public.
 

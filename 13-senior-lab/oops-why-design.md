@@ -23,7 +23,7 @@ Part of [OOPs, three levels of why](13-senior-lab/oops-why.md). Code on this pag
 | O | Add behaviour by adding code, not editing working code | A new `PaymentMethod` class, no new `if` in `OrderService` ([C09](13-senior-lab/oops-why-pillars.md)) |
 | L | A subtype must keep the parent's promises | Any `List` must keep insertion order for `get(i)` |
 | I | Small interfaces, so clients depend only on what they use | `Readable` and `Writable` instead of one `FileStore` with 20 methods |
-| D | Depend on abstractions at boundaries, inject the detail | `OrderService(PaymentGateway g)`, with `RazorpayGateway` wired by Spring |
+| D | High-level code owns an abstraction, and the detail implements it | `OrderService` uses its own `PaymentGateway` interface, and `RazorpayGateway` implements it |
 
 **Interviewer follows up:** "Give me a Liskov violation that compiles fine."
 
@@ -62,6 +62,8 @@ Fix: do not make `Sq` a subtype of a mutable `Rect`. Use immutable shapes (`reco
 **Say it:** A subtype may accept more and promise more, never the reverse. Preconditions cannot be stronger, postconditions cannot be weaker, invariants must hold, and no new exceptions the caller does not expect. Java checks the type-level part: an override may return a narrower type (covariant return, implemented with a compiler-generated bridge method), may not throw broader checked exceptions, and may not narrow access. The behaviour part (what `setW` does) only tests can check, so run the parent's test suite against every subtype.
 
 **JDK example:** `Collections.unmodifiableList` returns a `List` whose `add` throws `UnsupportedOperationException`. The `List` documentation marks `add` as optional, so it is allowed, but callers that assume a mutable list fail at run time. It is the best-known LSP trade-off in the JDK.
+
+**Three terms people mix up:** *Dependency Inversion (DIP)* is a design rule about who owns the interface. `OrderService` defines `PaymentGateway`, and the Razorpay adapter implements it, so the source-code dependency points toward the abstraction. *Dependency Injection (DI)* is a technique: the object receives its collaborators from outside, usually through the constructor. *Inversion of Control (IoC)* is the general idea that a framework, such as the Spring container, creates and calls your objects. You can use DI without DIP (inject a concrete class) and DIP without any container (`new OrderService(new RazorpayGateway())` in `main`).
 
 **Interviewer follows up:** "Which SOLID rule do you break most often in Spring code?" *SRP: a `@Service` that grows to 20 methods. The signal is a constructor with many dependencies. Split by use case.*
 
@@ -156,7 +158,7 @@ record Booking(String id, int seats, List<String> names) {
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** `sealed interface PaymentResult permits Success, Failed` (Java 17) means no other class can implement it. From Java 21 (JEP 441), a `switch` over a sealed type with record patterns is checked for completeness: forget a case and it does not compile, with no `default` needed. Adding a third case breaks every switch that does not handle it, which is what you want for closed domains.
+**Say it:** `sealed interface PaymentResult permits Success, Failed` (Java 17) means no other class can implement it. The rules (JLS 8.1.6, run on JDK 25.0.3): each permitted subclass must directly extend the sealed class, must be in the same module (or the same package, when the code is in the unnamed module), and must declare exactly one of `final`, `sealed` or `non-sealed`. Leaving all three off is a compile error ("sealed, non-sealed or final modifiers expected"). Records and enums are implicitly final. `non-sealed` deliberately reopens that branch, so anyone may extend it, and the compiler can no longer treat it as closed. You may omit `permits` when the subclasses are in the same source file. From Java 21 (JEP 441), a `switch` over a sealed type with record patterns is checked for completeness: forget a case and it does not compile, with no `default` needed. Adding a third case breaks every switch that does not handle it, which is what you want for closed domains.
 
 **Example:**
 
@@ -206,12 +208,19 @@ Q: Why is a record a poor choice for a JPA entity?
 - Records are slower
 ? Records fit DTOs, projections and values, not managed entities.
 
-Q: From which Java version can the compiler check a switch over a sealed interface for missing cases?
+Q: From which Java version, without preview features, can the compiler check a pattern switch over a sealed interface for missing cases?
 - 16
 - 17
 + 21
-- 25
-? Sealed types are final in 17, but pattern matching for switch is final in 21 (JEP 441).
+- 25 only
+? Sealed types are final in 17, but pattern matching for switch was a preview feature in 17 (JEP 406) and is final in 21 (JEP 441).
+
+Q: A permitted subclass of a sealed interface declares none of final, sealed or non-sealed. What happens?
+- It compiles, and defaults to final
++ Compile error: it must be final, sealed or non-sealed
+- It compiles, and defaults to non-sealed
+- It is allowed only for records
+? The modifier forces you to say whether the branch is closed (final or sealed) or open (non-sealed).
 ```
 
 ---
@@ -346,9 +355,33 @@ static int safe; static synchronized void inc() { safe++; }   // one thread at a
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** `synchronized` gives mutual exclusion (one thread in the block) and visibility (changes made before releasing the lock are seen by the next thread that takes it). `volatile` gives visibility and ordering for one variable, but not atomic compound actions, so `volatile int count; count++` still loses updates. `AtomicInteger.incrementAndGet()` uses a compare-and-set instruction, so it is atomic without a lock. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
+**Say it:** The Java Memory Model defines a *happens-before* relation ([JLS 17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)). If action A happens-before action B, then B sees everything A did. Releasing a lock happens-before the next acquire of the same lock, so `synchronized` gives mutual exclusion plus visibility. A write to a `volatile` variable happens-before every later read of that variable, and this covers all the writes the thread made before the volatile write, not only the one variable. So `volatile` gives visibility and ordering, but it does not make a compound action atomic: `volatile int count; count++` still loses updates. `AtomicInteger.incrementAndGet()` uses a compare-and-set instruction, so it is atomic without a lock. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
 
-**Example:** A `volatile boolean running` flag to stop a worker thread is correct. A `volatile` counter is not.
+**Example (safe publication, run on JDK 25.0.3):**
+
+```java
+static int data;
+static volatile boolean ready;
+// Thread A: data = 42; ready = true;
+// Thread B: while (!ready) { }  System.out.println(data);   // prints 42
+```
+
+Thread B sees `ready == true`, so it also sees `data == 42`, although `data` is not volatile. Without `volatile` on `ready`, B may spin forever or print 0, because the compiler or the CPU may cache or reorder the writes. Safe ways to hand an object to another thread are: a `volatile` field, a `final` field, a lock, a concurrent collection, or a static initialiser.
+
+**Double-checked locking** is the classic case. The lazy singleton below is correct only because `inst` is `volatile`. Without it, another thread can see a non-null `inst` before the constructor's writes are visible, and then use a half-built object (the Java 5 memory model fixed `volatile` for this use).
+
+```java
+private static volatile Lazy inst;
+static Lazy get() {
+    Lazy l = inst;
+    if (l == null) {
+        synchronized (Lazy.class) { l = inst; if (l == null) inst = l = new Lazy(); }
+    }
+    return l;
+}
+```
+
+A `volatile boolean running` flag to stop a worker thread is correct. A `volatile` counter is not.
 
 **Interviewer follows up:** "How does this show up in Spring, and what changed with virtual threads?"
 
@@ -369,7 +402,7 @@ static int safe; static synchronized void inc() { safe++; }   // one thread at a
 
 **What-if:** Replace `synchronized void inc()` with `AtomicInteger.incrementAndGet()`. Predict the result. *Exactly 400,000, without a lock.*
 
-**Trap:** "`volatile` makes it thread-safe." Only for single reads and writes.
+**Trap:** "`volatile` makes it thread-safe." It makes single reads and writes visible and ordered. It does not make `count++` or check-then-act atomic. For why threads and locks exist at all, and `ReentrantLock`, `wait` and `notify`, see [C35](13-senior-lab/oops-why-memory-threads.md).
 
 **When not to:** Do not add `synchronized` to every method "to be safe". It serialises the bean and still fails for compound operations across calls.
 
@@ -388,6 +421,20 @@ Q: Four threads each run count++ 100,000 times on a shared volatile int. What is
 - Exactly 100,000
 - A compile error
 ? volatile gives visibility, not atomicity. Use AtomicInteger or a lock.
+
+Q: Thread A runs data = 42 (plain int) and then ready = true (volatile boolean). Thread B reads ready as true. What does B read from data?
+- Possibly 0, because data is not volatile
++ 42, because the volatile write happens-before the read that sees it, and that covers the earlier write to data
+- Always 0 until B takes a lock
+- It depends only on the CPU
+? A volatile write/read pair creates a happens-before edge for everything the writer did before it.
+
+Q: Why must the instance field in double-checked locking be volatile?
+- To make the synchronized block faster
++ Without it, another thread can see a non-null reference before the constructor's writes are visible
+- Static fields are not visible to other threads
+- To stop the JIT from inlining get()
+? volatile orders the construction before the publication of the reference.
 
 Q: Why must a Spring singleton bean not keep per-request data in a field?
 - Fields are reset after every request
@@ -450,6 +497,8 @@ record Order(String id, List<String> items) {
 <summary>Model answer, example, next question</summary>
 
 **Say it:** The GC may run `finalize` late, in an unknown thread, or never, so it cannot close files or connections reliably. An object with a finaliser takes at least two GC cycles to reclaim, and a finaliser can resurrect `this` by storing it somewhere. It was deprecated in Java 9 and deprecated for removal in Java 18 ([JEP 421](https://openjdk.org/jeps/421)). Use try-with-resources for deterministic cleanup, and `java.lang.ref.Cleaner` (Java 9) as a safety net for native resources.
+
+**Why `Cleaner` is safer than `finalize`:** You register a cleaning action with `cleaner.register(obj, action)`. The action runs when `obj` becomes phantom reachable, so it cannot resurrect the object (a phantom reference never returns its referent). The action must not hold a reference to `obj`, or `obj` would never become unreachable. It runs on the cleaner's own daemon thread, so one slow action does not block the finalizer thread, and an exception in it is ignored. Also, you can call the returned `Cleanable.clean()` yourself from `close()`, and it runs the action at most once. Run on JDK 25.0.3: a registered action printed "cleaned" after the object was dropped and `System.gc()` ran. Like `finalize`, it still gives no promise about when, so it is a backup and not the main path.
 
 **Production failure:** A pool of file handles relies on `finalize` to close them. Under low GC pressure the finalisers do not run, and the process hits "Too many open files".
 

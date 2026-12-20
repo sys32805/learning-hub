@@ -12,6 +12,7 @@
   * [Why: contracts, final, String](13-senior-lab/oops-why-contracts.md)
   * [Why: generics, exceptions, streams](13-senior-lab/oops-why-language.md)
   * [Why: SOLID, patterns, threads](13-senior-lab/oops-why-design.md)
+  * [Why: JVM memory, threads, locks](13-senior-lab/oops-why-memory-threads.md)
 * **Interview prep**
   * [Roadmap](03-dsa-and-interview/INTERVIEW-PREP.md)
   * [DSA hub](03-dsa-and-interview/README.md)

@@ -11,7 +11,7 @@ Interviewers rarely stop at the definition. They ask "why do we need that?", the
 
 A good Level 3 answer names a mechanism (for example `invokevirtual`, the class-init lock, a CGLIB subclass), states a cost, and ends the questioning. "It is more flexible" is not a Level 3 answer.
 
-Each level has a spoken answer of at most 90 words, one example, and the next question. The answer shape is the same as the rest of the lab: behaviour, mechanism, evidence, trade-off (see [Senior Lab home](13-senior-lab/README.md)).
+Each level has a spoken answer of about 100 words (some Level 3 answers run longer because they name a mechanism and a cost), one example, and the next question. The answer shape is the same as the rest of the lab: behaviour, mechanism, evidence, trade-off (see [Senior Lab home](13-senior-lab/README.md)).
 
 ## Concept map
 
@@ -42,6 +42,10 @@ flowchart TD
   F --> C31[C31 clone and finalize]
   E --> C32[C32 Optional]
   E --> C33[C33 Streams]
+  G[Runtime] --> C34[C34 Stack, heap and GC]
+  G --> C35[C35 Threads, locks, executors]
+  C30 --> C35
+  C34 --> C31
   C07 --> C08
   C06 --> C09
   C03 --> C05
@@ -81,6 +85,8 @@ flowchart TD
 | C31 | Why avoid `clone` and `finalize`? | [Design](13-senior-lab/oops-why-design.md) |
 | C32 | Why `Optional` as a return type only? | [Language](13-senior-lab/oops-why-language.md) |
 | C33 | Why streams, and why carefully? | [Language](13-senior-lab/oops-why-language.md) |
+| C34 | Why a stack, a heap and a garbage collector? How does a Java program leak? | [Memory and threads](13-senior-lab/oops-why-memory-threads.md) |
+| C35 | Why threads, why locks and `ReentrantLock`, why thread pools? | [Memory and threads](13-senior-lab/oops-why-memory-threads.md) |
 
 **Where the other numbers went:** composition over inheritance (C15) is inside C07. Spring's IoC container, proxies and singleton scope (C21, C27, C28) are Spring mechanisms, answered in C06, C07, C29 and the Spring pages. Each one-level answer on [WHY answers](03-dsa-and-interview/oops/why-answers.md) maps to a chain here:
 
@@ -100,7 +106,8 @@ flowchart TD
 | 17 generics | C22 |
 | 18 Optional | C32 |
 | 19 streams | C33 |
-| 20 multithreading, 21 synchronized | C30 |
+| 20 multithreading | C35 (why threads, pools), C30 |
+| 21 synchronized | C30 (visibility, `volatile`, happens-before), C35 (`ReentrantLock`, `wait`/`notify`) |
 | 23 design patterns | C29 |
 
 Spring-specific mechanisms (proxies, `@Transactional`, bean scopes) are explained once in the Spring pages; see [Spring Boot production scenarios](13-senior-lab/spring-boot-scenarios.md) and [Spring WHY answers](05-spring-boot/interview/why-answers.md).
@@ -130,10 +137,12 @@ Read these fifteen minutes before an interview. Each line is the Level 1 answer 
 19. **C25:** An enum is a closed, type-checked set of instances. Store it in a database by name, not by position.
 20. **C26:** Records are shallowly immutable data carriers. Sealed types close a hierarchy, and Java 21 checks switches over them.
 21. **C29:** A pattern is worth it when the same change keeps happening.
-22. **C30:** A shared object must protect its own state. Spring singletons are shared by every request thread.
+22. **C30:** A shared object must protect its own state. A volatile write happens-before the read that sees it, so earlier writes become visible too. Spring singletons are shared by every request thread.
 23. **C31:** `clone` skips the constructor and copies shallowly. `finalize` may never run. Use copy constructors and try-with-resources.
 24. **C32:** `Optional` puts "maybe no result" in a return type. Not for fields, parameters or collections.
 25. **C33:** Streams are lazy and single-use. Parallel streams share one pool, so never block in them.
+26. **C34:** Frames live on the stack, objects on the heap, and the GC frees what no root reaches. A leak is something reachable that you no longer need, such as a static map without eviction.
+27. **C35:** Threads overlap waiting and use cores. Shared state needs a lock or an atomic. A pool needs a bounded queue.
 
 ## Revise the basics first
 

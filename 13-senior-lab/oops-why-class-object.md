@@ -235,7 +235,7 @@ Account b = new Account("A1", -1);   // throws IllegalArgumentException in the c
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** A `final` field can be assigned only in a constructor. The Java Memory Model (JLS 17.5) guarantees that a thread that sees the object also sees its final fields as they were at the end of construction, even if the object was handed over without synchronisation. The condition is that `this` does not escape during construction. Setters cannot be `final`, so they get no such guarantee.
+**Say it:** A `final` field can be assigned only in a constructor. The Java Memory Model (JLS 17.5) guarantees that a thread that sees the object also sees its final fields as they were at the end of construction, even if the object was handed over without synchronisation. The condition is that `this` does not escape during construction. Setters cannot be `final`, so they get no such guarantee. The mechanism is a freeze action at the end of the constructor, which HotSpot implements as a store-store barrier before the reference can be published (the full explanation is in [C11](13-senior-lab/oops-why-contracts.md)).
 
 **Example:** A config object built with setters and put into a shared static field can be read by request threads while it is half set. The same object with `final` fields and a constructor cannot. The guarantee matters most on weak-memory CPUs such as ARM. On x86 the bug is rare and hard to reproduce, which is why it reaches production.
 
@@ -248,7 +248,7 @@ Account b = new Account("A1", -1);   // throws IllegalArgumentException in the c
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The dependencies become `final` fields and appear in the constructor signature. A unit test can call `new OrderService(fakeRepo)` without a container. A missing bean fails at startup with either style (a required `@Autowired` field fails too), so that is not the difference. The difference is that an object built with `new` cannot be left half-wired. Spring calls the constructor by reflection. With a single constructor, `@Autowired` is not needed (Spring 4.3 and later). Too many parameters is a signal that the class has too many jobs.
+**Say it:** The dependencies become `final` fields and appear in the constructor signature. A unit test can call `new OrderService(fakeRepo)` without a container. A missing bean fails at startup with either style (a required `@Autowired` field fails too), so that is not the difference. The difference is that an object built with `new` cannot be left half-wired. Spring calls the constructor by reflection. With a single constructor, `@Autowired` is not needed (Spring 4.3 and later). Too many parameters is a signal that the class has too many jobs. A class with only a parameterised constructor can still be proxied: Spring (4.0 and later) creates the CGLIB subclass instance through Objenesis, which skips the constructor, so constructor injection and `@Transactional` work together.
 
 **Example:**
 
