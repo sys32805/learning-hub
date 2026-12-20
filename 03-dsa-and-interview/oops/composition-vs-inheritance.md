@@ -1,6 +1,7 @@
 # Composition vs Inheritance
 
-**Level:** Strong signal for product interviews
+**Level:** Strong signal for product interviews  
+**Examples you can run:** [10. Composition vs inheritance](03-dsa-and-interview/oops/examples.md?id=_10-composition-vs-inheritance-the-counting-set-bug), with real output.
 
 ---
 

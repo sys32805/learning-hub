@@ -1,6 +1,7 @@
 # Inner classes & Enums
 
-**Level:** Service + Product
+**Level:** Service + Product  
+**Examples you can run:** [14. Nested classes, lambdas and enums with behaviour](03-dsa-and-interview/oops/examples.md?id=_14-nested-classes-lambdas-and-enums-with-behaviour), with real output.
 
 ---
 

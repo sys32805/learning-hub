@@ -1,6 +1,7 @@
 # Class, Object, Constructor
 
-**Level:** TCS → Mid product
+**Level:** TCS → Mid product  
+**Examples you can run:** [7. Constructors, this(), super() and initialisation order](03-dsa-and-interview/oops/examples.md?id=_7-constructors-this-super-and-initialisation-order), [12. Pass by value](03-dsa-and-interview/oops/examples.md?id=_12-pass-by-value-why-swap-does-not-work), with real output.
 
 ---
 

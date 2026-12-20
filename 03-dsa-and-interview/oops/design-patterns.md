@@ -1,6 +1,7 @@
 # Design patterns (OOPs interview set)
 
-**Level:** Product / mid-senior (know 6–8 well)
+**Level:** Product / mid-senior (know 6–8 well)  
+**Examples you can run:** [18. Design patterns](03-dsa-and-interview/oops/examples.md?id=_18-design-patterns-singleton-builder-factory-strategy), with real output.
 
 ---
 

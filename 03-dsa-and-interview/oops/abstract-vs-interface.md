@@ -1,6 +1,7 @@
 # Abstract class vs Interface
 
-**Level:** Asked in almost every Java interview
+**Level:** Asked in almost every Java interview  
+**Examples you can run:** [9. Abstract class vs interface](03-dsa-and-interview/oops/examples.md?id=_9-abstract-class-vs-interface), [2. Abstraction](03-dsa-and-interview/oops/examples.md?id=_2-abstraction-checkout-that-does-not-know-the-vendor), with real output.
 
 ---
 

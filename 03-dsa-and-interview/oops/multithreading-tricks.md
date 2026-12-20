@@ -2,7 +2,8 @@
 
 **Full Q&A dump:** [03-multithreading.md](03-dsa-and-interview/oops/03-multithreading.md)
 
-**Level:** Service basics → Product concurrency
+**Level:** Service basics → Product concurrency  
+**Examples you can run:** [19. Multithreading](03-dsa-and-interview/oops/examples.md?id=_19-multithreading-lost-updates-on-a-shared-counter), with real output.
 
 ---
 

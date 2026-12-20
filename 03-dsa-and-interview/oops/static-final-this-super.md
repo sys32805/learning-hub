@@ -1,6 +1,7 @@
 # static, final, this, super
 
-**Level:** High frequency in every company
+**Level:** High frequency in every company  
+**Examples you can run:** [6. static members and method hiding](03-dsa-and-interview/oops/examples.md?id=_6-static-members-and-method-hiding), [7. Constructors, this(), super() and initialisation order](03-dsa-and-interview/oops/examples.md?id=_7-constructors-this-super-and-initialisation-order), [8. final and immutability](03-dsa-and-interview/oops/examples.md?id=_8-final-and-immutability), with real output.
 
 ---
 

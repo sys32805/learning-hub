@@ -1,6 +1,7 @@
 # String interview (Java)
 
-**Level:** TCS → Product (very frequent)
+**Level:** TCS → Product (very frequent)  
+**Examples you can run:** [13. String](03-dsa-and-interview/oops/examples.md?id=_13-string-equals-pool-and-stringbuilder), with real output.
 
 ---
 

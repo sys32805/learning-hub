@@ -1,6 +1,7 @@
 # Inheritance — tricks & traps
 
-**Level:** Service → Product
+**Level:** Service → Product  
+**Examples you can run:** [3. Inheritance](03-dsa-and-interview/oops/examples.md?id=_3-inheritance-savings-and-current-accounts), [10. Composition vs inheritance](03-dsa-and-interview/oops/examples.md?id=_10-composition-vs-inheritance-the-counting-set-bug), with real output.
 
 ---
 

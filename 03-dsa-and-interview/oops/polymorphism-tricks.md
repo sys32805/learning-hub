@@ -1,6 +1,7 @@
 # Polymorphism — tricks & traps
 
-**Level:** TCS → FAANG-style Java rounds
+**Level:** TCS → FAANG-style Java rounds  
+**Examples you can run:** [4. Runtime polymorphism](03-dsa-and-interview/oops/examples.md?id=_4-runtime-polymorphism-one-loop-many-notification-types), [5. Overloading vs overriding](03-dsa-and-interview/oops/examples.md?id=_5-overloading-vs-overriding-a-fare-calculator), with real output.
 
 ---
 

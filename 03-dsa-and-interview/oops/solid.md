@@ -1,6 +1,7 @@
 # SOLID principles (Java interviews)
 
-**Level:** Product / senior-junior filter
+**Level:** Product / senior-junior filter  
+**Examples you can run:** [17. SOLID](03-dsa-and-interview/oops/examples.md?id=_17-solid-open-closed-dependency-inversion-and-liskov), with real output.
 
 ---
 

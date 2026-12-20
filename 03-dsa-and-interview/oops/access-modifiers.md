@@ -1,6 +1,7 @@
 # Encapsulation & access modifiers
 
-**Level:** TCS → Product
+**Level:** TCS → Product  
+**Examples you can run:** [1. Encapsulation](03-dsa-and-interview/oops/examples.md?id=_1-encapsulation-a-wallet-that-protects-its-balance), with real output.
 
 ---
 

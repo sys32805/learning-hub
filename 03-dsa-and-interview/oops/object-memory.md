@@ -1,6 +1,7 @@
 # Object class & JVM memory (OOPs lens)
 
-**Level:** Mid → Product
+**Level:** Mid → Product  
+**Examples you can run:** [12. Pass by value](03-dsa-and-interview/oops/examples.md?id=_12-pass-by-value-why-swap-does-not-work), with real output.
 
 ---
 

@@ -1,6 +1,7 @@
 # Four pillars of OOPs
 
 **Level:** TCS → Product  
+**Examples you can run:** [1. Encapsulation](03-dsa-and-interview/oops/examples.md?id=_1-encapsulation-a-wallet-that-protects-its-balance), [2. Abstraction](03-dsa-and-interview/oops/examples.md?id=_2-abstraction-checkout-that-does-not-know-the-vendor), [3. Inheritance](03-dsa-and-interview/oops/examples.md?id=_3-inheritance-savings-and-current-accounts), [4. Runtime polymorphism](03-dsa-and-interview/oops/examples.md?id=_4-runtime-polymorphism-one-loop-many-notification-types), with real output.  
 **Also see:** [Advanced guide](03-dsa-and-interview/oops/04-advanced-oops-interview.md)
 
 ---

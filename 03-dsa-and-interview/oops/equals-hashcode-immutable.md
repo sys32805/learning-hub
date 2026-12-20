@@ -1,6 +1,7 @@
 # equals, hashCode & Immutable classes
 
-**Level:** Product companies ask deeply
+**Level:** Product companies ask deeply  
+**Examples you can run:** [11. equals and hashCode](03-dsa-and-interview/oops/examples.md?id=_11-equals-and-hashcode-duplicate-users-in-a-hashset), [8. final and immutability](03-dsa-and-interview/oops/examples.md?id=_8-final-and-immutability), with real output.
 
 ---
 

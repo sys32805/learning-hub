@@ -1,6 +1,7 @@
 # Generics (OOPs / Java interview)
 
-**Level:** Product mid rounds (and strong service)
+**Level:** Product mid rounds (and strong service)  
+**Examples you can run:** [15. Generics](03-dsa-and-interview/oops/examples.md?id=_15-generics-bounded-max-and-pecs-copy), with real output.
 
 ---
 

@@ -24,6 +24,7 @@
 
 * **OOPs**
   * [OOPs home](03-dsa-and-interview/oops/README.md)
+  * [OOPs examples (run them)](03-dsa-and-interview/oops/examples.md)
   * [WHY answers](03-dsa-and-interview/oops/why-answers.md)
   * [Daily revision](03-dsa-and-interview/oops/daily-revision.md)
   * [Pillars](03-dsa-and-interview/oops/pillars.md)

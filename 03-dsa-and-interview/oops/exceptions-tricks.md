@@ -2,7 +2,8 @@
 
 **Full Q&A dump:** [02-exception-handling.md](03-dsa-and-interview/oops/02-exception-handling.md)
 
-**Level:** TCS → Product
+**Level:** TCS → Product  
+**Examples you can run:** [16. Exceptions](03-dsa-and-interview/oops/examples.md?id=_16-exceptions-custom-checked-exception-and-try-with-resources), with real output.
 
 ---
 
