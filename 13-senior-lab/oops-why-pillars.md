@@ -521,6 +521,31 @@ p.m()    // "Chi.m"    instance method: real type
 
 **Upcasting and downcasting:** `Par p = new Chi();` is an upcast. It is implicit and always safe, and the object does not change, only the declared type through which you see it. `Chi c = (Chi) p;` is a downcast. The compiler allows it because a `Par` might be a `Chi`, and the JVM checks it at run time (`checkcast`), so it throws `ClassCastException` when the object is not a `Chi`. Guard it with a pattern: `if (p instanceof Chi c) { c.chiOnly(); }` (final in Java 16, [JEP 394](https://openjdk.org/jeps/394)). A cast between two unrelated classes, such as `(String) someInteger`, is a compile error. A downcast in business code usually means the parent type is missing an operation: add the method to the parent or interface and let dispatch choose, or use a sealed type with a pattern `switch` when the set of cases is closed.
 
+**Example (run on JDK 25.0.3): payments**
+
+```java
+interface Payment { long amount(); }
+record Upi(long amount, String vpa) implements Payment { }
+record Card(long amount, String last4) implements Payment { }
+
+Payment p = new Upi(500, "rohit@okbank");   // upcast: no cast needed, always safe
+p.amount();                                 // fine: amount() is on Payment
+// p.vpa();                                 // compile error: Payment has no vpa()
+
+Card c = (Card) p;                          // compiles, but the object is a Upi
+// ClassCastException: class Upi cannot be cast to class Card
+
+static String describe(Payment p) {         // safe downcast with a pattern
+    if (p instanceof Upi u)  return "UPI to " + u.vpa();
+    if (p instanceof Card c) return "Card ending " + c.last4();
+    return "unknown";
+}
+// describe(new Upi(500, "rohit@okbank")) -> "UPI to rohit@okbank"
+// describe(new Card(900, "4242"))        -> "Card ending 4242"
+```
+
+If many methods need `describe`-style `instanceof` chains, move the behaviour into the type: add `String describe()` to `Payment` and let each record implement it, so a new payment type cannot be forgotten.
+
 **Overload order (JLS 15.12.2):** widening first, then boxing, then varargs. `g(5)` with `g(long)`, `g(Integer)` and `g(int...)` calls `g(long)`.
 
 **Production failure:** A class declares `boolean equals(Money m)`. It overloads `equals(Object)` and does not override it. A `HashSet` ignores it. `@Override` would have caught it at compile time.

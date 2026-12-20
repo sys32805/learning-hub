@@ -264,6 +264,35 @@ System.out.println(a == new String("ab"));     // false
 
 **Checklist for your own immutable class:** declare the class `final` (or give it only private constructors and static factories), make every field `private final`, write no setters, copy mutable inputs in the constructor (`List.copyOf`) and never return a mutable internal object, and do not let `this` escape from the constructor. A record does most of this for you, except the defensive copies.
 
+**Example (run on JDK 25.0.3): an immutable train ticket**
+
+```java
+final class Ticket {                                  // 1. final: no mutable subclass
+    private final String pnr;                         // 2. private final fields
+    private final List<String> passengers;
+    Ticket(String pnr, List<String> passengers) {
+        this.pnr = Objects.requireNonNull(pnr);
+        this.passengers = List.copyOf(passengers);    // 3. copy in
+    }
+    String pnr() { return pnr; }
+    List<String> passengers() { return passengers; }  // 4. already unmodifiable, safe to return
+    Ticket withPassenger(String name) {               // 5. a "change" returns a new object
+        List<String> next = new ArrayList<>(passengers);
+        next.add(name);
+        return new Ticket(pnr, next);
+    }
+}
+
+List<String> names = new ArrayList<>(List.of("Asha"));
+Ticket t = new Ticket("PNR123", names);
+names.add("Intruder");          // t.passengers() is still [Asha]
+t.passengers().add("x");        // UnsupportedOperationException
+Ticket t2 = t.withPassenger("Ravi");
+// t.passengers() = [Asha], t2.passengers() = [Asha, Ravi]
+```
+
+Remove `List.copyOf` and the first test fails: the ticket shows `[Asha, Intruder]`, because it shares the caller's list. Remove `final` from the class and a subclass could add a setter, so code that receives a `Ticket` could no longer trust it.
+
 **Production failure:** Logging a password or token in a `String` keeps it in memory and often in log files. Mask it at the logging layer. `char[]` helps only for the memory part.
 
 **Interviewer follows up:** "`String`, `StringBuilder`, `StringBuffer`?" *`StringBuilder` is mutable and not synchronised. `StringBuffer` is the synchronised legacy version. Use `StringBuilder`.*

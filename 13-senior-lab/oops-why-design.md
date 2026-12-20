@@ -361,7 +361,37 @@ static int safe; static synchronized void inc() { safe++; }   // one thread at a
 
 **Say it:** The Java Memory Model defines a *happens-before* relation ([JLS 17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)). If action A happens-before action B, then B sees everything A did. Releasing a lock happens-before the next acquire of the same lock, so `synchronized` gives mutual exclusion plus visibility. A write to a `volatile` variable happens-before every later read of that variable, and this covers all the writes the thread made before the volatile write, not only the one variable. So `volatile` gives visibility and ordering, but it does not make a compound action atomic: `volatile int count; count++` still loses updates. `AtomicInteger.incrementAndGet()` uses a compare-and-set instruction, so it is atomic without a lock. If the compare fails because another thread changed the value, the call reads again and retries, so under heavy contention on one counter many threads spin. `LongAdder` spreads the updates over several cells and sums them on read, which is faster for a hot counter (but its sum is not an atomic snapshot). A concurrent collection protects each call, not a sequence of calls: `if (!map.containsKey(k)) map.put(k, v)` on a `ConcurrentHashMap` can still insert twice. Use the single atomic call `putIfAbsent`, `computeIfAbsent` or `merge`.
 
-**How `ConcurrentHashMap` stays safe (Java 8 and later, documented behaviour):** It does not lock the whole map. A put into an empty bin uses a CAS. A put into a non-empty bin locks only that bin's first node with `synchronized`, so writers to different bins do not block each other. Reads take no lock: the table and node values are read with volatile semantics. Java 7 used a fixed number of locked segments instead. `Collections.synchronizedMap` takes one lock for every call, so all threads queue on it. `ConcurrentHashMap` rejects `null` keys and values, because a `null` from `get` could not tell "absent" from "mapped to null" when another thread may change the map between two calls. `size()` and iteration are weakly consistent: they reflect some recent state, and iteration never throws `ConcurrentModificationException`. Keep the `computeIfAbsent` function short and never update the same map from inside it, because it runs while the bin is locked. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
+**How `ConcurrentHashMap` stays safe (Java 8 and later, documented behaviour):** It does not lock the whole map. A put into an empty bin uses a CAS. A put into a non-empty bin locks only that bin's first node with `synchronized`, so writers to different bins do not block each other. Reads take no lock: the table and node values are read with volatile semantics. Java 7 used a fixed number of locked segments instead. `Collections.synchronizedMap` takes one lock for every call, so all threads queue on it. `ConcurrentHashMap` rejects `null` keys and values, because a `null` from `get` could not tell "absent" from "mapped to null" when another thread may change the map between two calls. `size()` and iteration are weakly consistent: they reflect some recent state, and iteration never throws `ConcurrentModificationException`. Keep the `computeIfAbsent` function short and never update the same map from inside it, because it runs while the bin is locked.
+
+**Example (run on JDK 25.0.3): eight threads try to reserve seat 7 at once**
+
+```java
+Map<String, Integer> seats = new ConcurrentHashMap<>();
+
+// Wrong: two separate calls, so another thread can act between them
+if (!seats.containsKey("seat-7")) {
+    createBooking();                 // counted how often this ran
+    seats.put("seat-7", userId);
+}
+// one run: createBooking() ran 8 times for one seat
+
+// Right: one atomic call
+seats.computeIfAbsent("seat-7", k -> createBooking());
+// createBooking() ran 1 time
+```
+
+Counting with `merge`, for example payments per method from many threads:
+
+```java
+Map<String, Integer> counts = new ConcurrentHashMap<>();
+for (String m : List.of("upi", "card", "upi", "upi", "card", "wallet"))
+    pool.submit(() -> counts.merge(m, 1, Integer::sum));   // read, add and write as one step
+// after the pool finishes: {card=2, upi=3, wallet=1}
+
+counts.put("k", null);   // NullPointerException: null values are rejected
+```
+
+Each call on its own is thread-safe, but `containsKey` followed by `put` is two calls, and another thread can run between them. The atomic methods do the check and the write under the bin's lock. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
 
 **Example (safe publication, run on JDK 25.0.3):**
 

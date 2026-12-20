@@ -150,15 +150,33 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 // get() the three results: the wait is the slowest call, not the sum
 ```
 
-**What if one call hangs?** `get()` with no arguments waits forever, so one stuck fraud check holds the request thread for good. Use `get(500, TimeUnit.MILLISECONDS)`, which throws `TimeoutException`, and then call `cancel(true)`. Cancelling interrupts the task, and a timed-out task that you do not cancel keeps running and keeps its pool thread. Most modern code composes the calls with `CompletableFuture` (Java 8) instead (documented behaviour, not run here):
+**What if one call hangs?** `get()` with no arguments waits forever, so one stuck fraud check holds the request thread for good. Use `get(500, TimeUnit.MILLISECONDS)`, which throws `TimeoutException`, and then call `cancel(true)`. Cancelling interrupts the task, and a timed-out task that you do not cancel keeps running and keeps its pool thread.
+
+**Example (run on JDK 25.0.3):** the fraud service takes 5 seconds, and the checkout can wait 500 ms.
+
+```java
+Future<String> fraud = pool.submit(() -> { Thread.sleep(5_000); return "ok"; });
+try {
+    String r = fraud.get(500, TimeUnit.MILLISECONDS);
+} catch (TimeoutException e) {
+    fraud.cancel(true);              // interrupts the sleeping task and frees the pool thread
+    // answer "payment under review" instead of hanging the request
+}
+// printed: TimeoutException after ~500 ms, cancel=true
+```
+
+Most modern code composes the calls with `CompletableFuture` (Java 8) instead, and gives a fallback value on timeout:
 
 ```java
 var stock = CompletableFuture.supplyAsync(() -> inventory.check(cart), pool);
 var price = CompletableFuture.supplyAsync(() -> pricing.total(cart), pool);
-var fraud = CompletableFuture.supplyAsync(() -> risk.ok(user), pool)
-        .orTimeout(500, TimeUnit.MILLISECONDS);        // Java 9: completes with TimeoutException
-CompletableFuture.allOf(stock, price, fraud).join();   // fails if any one failed
+var fraud = CompletableFuture.supplyAsync(() -> risk.check(user), pool)
+        .orTimeout(500, TimeUnit.MILLISECONDS)           // Java 9: completes with TimeoutException
+        .exceptionally(ex -> "REVIEW");                  // fallback instead of failing the checkout
+CompletableFuture.allOf(stock, price, fraud).join();    // waits for all three, about the slowest one
 ```
+
+Run on JDK 25.0.3 with a 5-second task: the future gave `fallback: TimeoutException` after about 500 ms.
 
 Pass your own executor. Without it, `supplyAsync` uses the shared `ForkJoinPool.commonPool()`, which has the same blocking risk as parallel streams ([C33](13-senior-lab/oops-why-language.md)). Note that `orTimeout` completes the future exceptionally but does not interrupt the running task.
 
@@ -195,6 +213,35 @@ Pass your own executor. Without it, `supplyAsync` uses the shared `ForkJoinPool.
 **Say it:** `synchronized` is simple and releases the lock for you, even on an exception. It cannot time out, cannot be interrupted while waiting and has one wait set per object. `ReentrantLock` adds `tryLock()` and `tryLock(timeout)`, `lockInterruptibly()`, an optional fair ordering and several `Condition` queues. The price is that you must call `unlock()` in a `finally` block. In a booking flow, `tryLock(200, MILLISECONDS)` on a seat lets you answer "seat busy" instead of piling up threads behind a slow holder.
 
 **What `synchronized` locks:** Every object has one monitor. A `synchronized` instance method locks `this`, so two synchronized instance methods on the same object exclude each other, while the same method on two different objects runs in parallel. A `static synchronized` method locks the `Class` object, so it does not exclude instance methods of the same class. A `synchronized (lock) { }` block locks whatever object you name. A private `final Object lock = new Object()` keeps outside code from taking your lock. *Reentrant* means a thread that already holds a monitor can enter it again: a synchronized method can call another synchronized method on the same object without blocking itself. The JVM counts the entries and releases the lock when the count reaches zero. `ReentrantLock` keeps the same count, which is where its name comes from.
+
+**Example (run on JDK 25.0.3): which calls wait for which**
+
+```java
+class Counter {
+    synchronized void slowInstance() throws InterruptedException {   // locks this
+        System.out.println("instance start"); Thread.sleep(300); System.out.println("instance end");
+    }
+    static synchronized void quickStatic() { System.out.println("static ran"); }   // locks Counter.class
+}
+
+// Case A: thread 1 is inside slowInstance(), main calls Counter.quickStatic()
+//   prints: instance start / static ran / instance end   -> different locks, no waiting
+// Case B: two threads call slowInstance() on the SAME Counter
+//   prints: instance start / instance end / instance start / instance end, about 600 ms in total
+//   -> same lock (this), so the second thread waits for the first
+```
+
+Reentrancy in a wallet:
+
+```java
+class Account {
+    private long balance = 100;
+    synchronized void withdraw(long p) { if (canWithdraw(p)) balance -= p; }   // holds the lock on this...
+    synchronized boolean canWithdraw(long p) { return balance >= p; }           // ...and enters it again
+}
+// new Account().withdraw(30) leaves balance 70. If locks were not reentrant,
+// withdraw would wait forever for a lock that its own thread already holds.
+```
 
 **Example (run on JDK 25.0.3):** The main thread held a `ReentrantLock`. A second thread called `tryLock()` and got `false`, then `tryLock(100, MILLISECONDS)` and also got `false`, instead of blocking.
 

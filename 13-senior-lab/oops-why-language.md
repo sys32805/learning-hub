@@ -66,6 +66,24 @@ static <T extends Comparable<? super T>> T max(List<T> xs) {
 
 Without the bound, `T` is only an `Object` and `compareTo` does not compile. After erasure, `T` becomes its first bound (`Comparable`), not `Object`. The `? super T` form also accepts a class whose `compareTo` is declared in a parent, for example a `java.sql.Timestamp`, which extends `java.util.Date` and so is `Comparable<Date>`. `Collections.max` uses the same idea. Several bounds are written `<T extends Number & Comparable<T>>`, with the class first.
 
+**Example (run on JDK 25.0.3):** one method works for any comparable type, including your own.
+
+```java
+record Price(long paise) implements Comparable<Price> {
+    public int compareTo(Price o) { return Long.compare(paise, o.paise); }
+}
+
+max(List.of(3, 9, 4));                                          // 9
+max(List.of("upi", "card", "wallet"));                          // wallet (alphabetical)
+max(List.of(new Price(500), new Price(1200), new Price(800)));  // Price[paise=1200]
+
+record Seat(String code) { }                                    // not Comparable
+max(List.of(new Seat("A1")));   // compile error: method max cannot be applied to given types
+                                //   (inference variable has incompatible bounds: Comparable<? super T> vs Seat)
+```
+
+The bound moves the error to compile time. Without it you would cast to `Comparable` inside the method, and a `Seat` would fail with `ClassCastException` at run time.
+
 **Spring and Jackson link:** Because the type is erased, `restTemplate.getForObject(url, List.class)` cannot know the element type. Spring uses `ParameterizedTypeReference<List<Order>>` and Jackson uses `TypeReference<List<Order>>`: an anonymous subclass keeps the type argument in its class metadata, which erasure does not remove.
 
 **Production failure:** A JSON list read as `List.class` gives `LinkedHashMap` elements, and the `ClassCastException` to `Order` appears at the first use, not at parsing.
