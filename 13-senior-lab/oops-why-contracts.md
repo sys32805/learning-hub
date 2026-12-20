@@ -172,7 +172,7 @@ A record is immutable only if its components are, which is the [C05](13-senior-l
 
 **What-if:** Remove `final` from `Order.items` and drop the copy. Predict what a caller holding the original list can do. *Change the order's items after construction, with no rule running.*
 
-**Trap:** "`final` means constant." It means assigned once. A constant is a `static final` field of a primitive or `String` initialised with a constant expression.
+**Trap:** "`final` means constant." It means assigned once. A constant variable (JLS 4.12.4) is a `final` variable of a primitive or `String` type initialised with a constant expression. `static` is not required, so a local `final int n = 7;` is one too.
 
 **When not to:** Do not make a class `final` that a framework must subclass or proxy, and do not make JPA entities `final` (Hibernate needs a subclass for lazy loading).
 
@@ -259,6 +259,10 @@ System.out.println(a == new String("ab"));     // false
 **Say it:** Every change creates a new object, so `s += x` in a loop copies the string each time and is quadratic in the number of appends. Use `StringBuilder` in loops. A single `+` expression outside a loop is fine: since Java 9 the compiler emits `invokedynamic` (JEP 280) and the JVM picks an efficient strategy. Since Java 9 a `String` stores `Latin-1` text as one byte per character (compact strings, JEP 254). The pool lives in the heap since Java 7, so unreferenced literals can be collected.
 
 **Example:** `new String("ab")` creates one new heap object. The literal `"ab"` goes into the pool if it is not already there, so the count is one or two objects depending on whether the literal was already present. `intern()` returns the pooled instance. Calling it on huge variable data is a memory risk.
+
+**Why the class is `final` too:** Immutability is a promise about every instance, so the class must stop subclassing. If `String` could be extended, a subclass could add a mutable field or override `equals`, `hashCode` or `length`. A method that accepts a `String` could no longer trust that the value it checked is the value it uses, and a `HashMap` key could change its hash. The `value` array is `private final` and never handed out, and since Java 17 strong encapsulation stops `setAccessible` on `java.lang.String.value` ([C14](13-senior-lab/oops-why-contracts.md)).
+
+**Checklist for your own immutable class:** declare the class `final` (or give it only private constructors and static factories), make every field `private final`, write no setters, copy mutable inputs in the constructor (`List.copyOf`) and never return a mutable internal object, and do not let `this` escape from the constructor. A record does most of this for you, except the defensive copies.
 
 **Production failure:** Logging a password or token in a `String` keeps it in memory and often in log files. Mask it at the logging layer. `char[]` helps only for the memory part.
 

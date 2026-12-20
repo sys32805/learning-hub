@@ -54,6 +54,18 @@ names.add(42);                       // compile error: int cannot be converted t
 
 **Say it:** Yes. Mixing raw and generic types puts a wrong object into a typed list, and the error appears later at the read, far from the cause. Run on JDK 25.0.3: after `((List) strings).add(1)`, `String z = strings.get(0)` throws `ClassCastException` at the read. Wildcards describe what a method needs. `List<? extends Number>` is a producer: you can read `Number`s and add nothing (except `null`). `List<? super Integer>` is a consumer: you can add `Integer`s and read only `Object`. The rule is PECS: producer extends, consumer super. `List<?>` means "a list of something" and `List<Object>` means "a list that takes any object". They are different types: a `List<String>` is not a `List<Object>`.
 
+**Bounded type parameters:** A wildcard describes a parameter. A bound restricts a type variable so that you can call its methods:
+
+```java
+static <T extends Comparable<? super T>> T max(List<T> xs) {
+    T best = xs.get(0);
+    for (T x : xs) if (x.compareTo(best) > 0) best = x;   // compareTo is allowed because of the bound
+    return best;
+}
+```
+
+Without the bound, `T` is only an `Object` and `compareTo` does not compile. After erasure, `T` becomes its first bound (`Comparable`), not `Object`. The `? super T` form also accepts a class whose `compareTo` is declared in a parent, for example a `java.sql.Timestamp`, which extends `java.util.Date` and so is `Comparable<Date>`. `Collections.max` uses the same idea. Several bounds are written `<T extends Number & Comparable<T>>`, with the class first.
+
 **Spring and Jackson link:** Because the type is erased, `restTemplate.getForObject(url, List.class)` cannot know the element type. Spring uses `ParameterizedTypeReference<List<Order>>` and Jackson uses `TypeReference<List<Order>>`: an anonymous subclass keeps the type argument in its class metadata, which erasure does not remove.
 
 **Production failure:** A JSON list read as `List.class` gives `LinkedHashMap` elements, and the `ClassCastException` to `Order` appears at the first use, not at parsing.
@@ -101,6 +113,14 @@ Q: A method only reads Numbers out of a list and never adds. Which parameter typ
 + List<? extends Number>
 - List<Object>
 ? Producer extends. The method can then accept List<Integer> and List<Double> too.
+
+Q: Why does this not compile, and what fixes it?
+> static <T> T max(List<T> xs) { T b = xs.get(0); for (T x : xs) if (x.compareTo(b) > 0) b = x; return b; }
+- Generic methods cannot return T
+- List<T> must be List<? extends T>
++ T has no bound, so it is only an Object and has no compareTo. Declare <T extends Comparable<? super T>>
+- compareTo needs a cast to Integer
+? A bound lets the method call the bound's methods, and erasure replaces T with the bound.
 ```
 
 ---
@@ -546,8 +566,9 @@ long total = orders.stream()
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Traps:** `Collectors.toMap` throws `IllegalStateException` on a duplicate key unless you pass a merge function. `sorted` is a stateful operation that buffers every element before passing any on. On a parallel stream, `forEach` does not keep the encounter order and `forEachOrdered` does.
 **Say it:** Each stage is a lambda call and boxing can creep in (`Stream<Integer>` instead of `IntStream`), so a tight loop over primitives is often faster as a `for` loop. Parallel streams run on the shared `ForkJoinPool.commonPool()`, which has about one thread per CPU core. A blocking call inside (HTTP, JDBC) starves every other parallel stream in the JVM. They help only for large CPU-bound work on data that splits well (arrays, `ArrayList`), and never with shared mutable state.
+
+**Traps:** `Collectors.toMap` throws `IllegalStateException` on a duplicate key unless you pass a merge function. `sorted` is a stateful operation that buffers every element before passing any on. On a parallel stream, `forEach` does not keep the encounter order and `forEachOrdered` does.
 
 **Production failure (illustrative):** A request handler uses `ids.parallelStream().map(client::fetch)` to call a slow service. Under load, all common-pool threads are blocked, and unrelated parallel work in the same JVM stalls. Use an executor sized for I/O, or virtual threads (Java 21).
 

@@ -42,6 +42,7 @@ The JIT can skip the heap allocation when escape analysis proves an object never
 **Say it:** HotSpot does not count references. It marks everything reachable from the GC roots (local variables on thread stacks, static fields, active threads, JNI references) and treats the rest as garbage. So a cycle that nothing outside points to is collected. This is the difference from reference counting, where a cycle never reaches zero.
 
 **Why the heap has a young and an old generation:** Most objects die soon after they are created (the weak generational hypothesis: a request object, a temporary list). The collector keeps new objects in a young area and collects only that area often (a minor collection). That is cheap because few objects there are alive: survivors are copied out and the rest of the area is reused whole, which also removes fragmentation. Objects that survive several minor collections are promoted to the old area, which is collected less often (a full or mixed collection) and costs more. Some phases must stop all application threads so that references do not change while the collector reads them. That is a stop-the-world pause, and modern collectors (G1, ZGC) work to keep it short.
+
 **Example (run on JDK 25.0.3):** Two `Node` objects that point to each other, with the only outside references set to `null`, were collected: a `WeakReference` to one of them was cleared after `System.gc()`. When a second local variable still held a different object, its `WeakReference` stayed set. `System.gc()` is a request, so a test like this is a demonstration and not something to rely on in production code.
 
 ```java
@@ -149,7 +150,20 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 // get() the three results: the wait is the slowest call, not the sum
 ```
 
+**What if one call hangs?** `get()` with no arguments waits forever, so one stuck fraud check holds the request thread for good. Use `get(500, TimeUnit.MILLISECONDS)`, which throws `TimeoutException`, and then call `cancel(true)`. Cancelling interrupts the task, and a timed-out task that you do not cancel keeps running and keeps its pool thread. Most modern code composes the calls with `CompletableFuture` (Java 8) instead (documented behaviour, not run here):
+
+```java
+var stock = CompletableFuture.supplyAsync(() -> inventory.check(cart), pool);
+var price = CompletableFuture.supplyAsync(() -> pricing.total(cart), pool);
+var fraud = CompletableFuture.supplyAsync(() -> risk.ok(user), pool)
+        .orTimeout(500, TimeUnit.MILLISECONDS);        // Java 9: completes with TimeoutException
+CompletableFuture.allOf(stock, price, fraud).join();   // fails if any one failed
+```
+
+Pass your own executor. Without it, `supplyAsync` uses the shared `ForkJoinPool.commonPool()`, which has the same blocking risk as parallel streams ([C33](13-senior-lab/oops-why-language.md)). Note that `orTimeout` completes the future exceptionally but does not interrupt the running task.
+
 **Thread basics:** `start()` asks the JVM to create a new thread that then runs `run()`. Calling `run()` directly just runs the method on the current thread, so nothing happens in parallel, and calling `start()` twice throws `IllegalThreadStateException`. `Runnable.run()` returns nothing and cannot throw a checked exception. `Callable.call()` returns a value and may throw, and you read the value from the `Future`. A thread is in one of six states (`Thread.State`): `NEW`, `RUNNABLE`, `BLOCKED` (waiting to enter a `synchronized` block), `WAITING` (in `wait()`, `join()` or `park` with no timeout), `TIMED_WAITING` (`sleep`, or a wait with a timeout) and `TERMINATED`.
+
 **Interviewer follows up:** "Why a pool? Why not `new Thread` for every task?"
 
 </details>
@@ -162,6 +176,7 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 **Say it:** Creating a thread is expensive, and an unbounded number of threads exhausts memory and makes the OS spend its time switching. A `ThreadPoolExecutor` reuses a fixed set of threads, holds extra tasks in a queue and applies a rejection policy when the queue is full. For CPU-bound work, size the pool close to the core count. For work that mostly waits, a larger pool is fine, roughly cores x (1 + wait time / compute time) as a start, then measure.
 
 **The order a `ThreadPoolExecutor` uses:** With core size 5, max size 20 and a queue, a new task goes (1) to a new thread while fewer than 5 threads exist, (2) otherwise into the queue, and (3) only when the queue is full, to a new thread, up to 20. Beyond that the rejection policy runs. So with an unbounded `LinkedBlockingQueue`, step 3 never happens: at most 5 threads run and the max of 20 is never used. `newCachedThreadPool()` uses a `SynchronousQueue`, which holds nothing, so every task that finds no idle thread gets a new thread, with no upper limit. The default policy, `AbortPolicy`, throws `RejectedExecutionException`. `shutdown()` stops accepting tasks and lets queued ones finish. `shutdownNow()` also drops the queue and interrupts running tasks.
+
 **The trap in the factory methods:** `Executors.newFixedThreadPool(n)` uses an unbounded queue. Under a traffic spike the queue grows until the JVM runs out of memory, with no back-pressure. Build a `ThreadPoolExecutor` with a bounded `ArrayBlockingQueue` and a policy such as `CallerRunsPolicy`, which slows the producer down. Name your threads so a thread dump is readable.
 
 **Example (run on JDK 25.0.3):** A task that throws, submitted with `submit`, did not print anything. The exception was stored in the `Future` and appeared only when `get()` threw `ExecutionException` with the original as its cause. With `execute`, the exception reaches the thread's uncaught-exception handler instead. A fire-and-forget `submit` can therefore lose an error.
@@ -178,6 +193,8 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 <summary>Model answer, example, next question</summary>
 
 **Say it:** `synchronized` is simple and releases the lock for you, even on an exception. It cannot time out, cannot be interrupted while waiting and has one wait set per object. `ReentrantLock` adds `tryLock()` and `tryLock(timeout)`, `lockInterruptibly()`, an optional fair ordering and several `Condition` queues. The price is that you must call `unlock()` in a `finally` block. In a booking flow, `tryLock(200, MILLISECONDS)` on a seat lets you answer "seat busy" instead of piling up threads behind a slow holder.
+
+**What `synchronized` locks:** Every object has one monitor. A `synchronized` instance method locks `this`, so two synchronized instance methods on the same object exclude each other, while the same method on two different objects runs in parallel. A `static synchronized` method locks the `Class` object, so it does not exclude instance methods of the same class. A `synchronized (lock) { }` block locks whatever object you name. A private `final Object lock = new Object()` keeps outside code from taking your lock. *Reentrant* means a thread that already holds a monitor can enter it again: a synchronized method can call another synchronized method on the same object without blocking itself. The JVM counts the entries and releases the lock when the count reaches zero. `ReentrantLock` keeps the same count, which is where its name comes from.
 
 **Example (run on JDK 25.0.3):** The main thread held a `ReentrantLock`. A second thread called `tryLock()` and got `false`, then `tryLock(100, MILLISECONDS)` and also got `false`, instead of blocking.
 
@@ -197,7 +214,9 @@ synchronized (m) { ready = true; m.notifyAll(); }           // producer
 ```
 
 **`sleep` or `wait`:** `Thread.sleep` pauses the current thread and keeps any lock it holds. `wait` releases the object's monitor while it waits, which is why other threads can enter and call `notify`.
+
 **Deadlock:** It needs four conditions together: mutual exclusion, hold and wait, no preemption (a lock cannot be taken away) and a circular wait. Example: thread A locks account 1 and then wants account 2, while thread B locks account 2 and then wants account 1. Break the cycle by always locking in one fixed order (for example, the lower account id first), or use `tryLock` with a timeout and release what you hold when it fails. A thread dump (`jcmd <pid> Thread.print`) reports a deadlock and the locks involved.
+
 **Virtual threads (Java 21, [JEP 444](https://openjdk.org/jeps/444)):** They are cheap enough to create one per blocking task, so you do not pool them. They help when the work mostly waits and give no gain for CPU-bound work. They do not make the downstream resource bigger: if 10,000 virtual threads call a database whose connection pool has 10 connections, about 10 run and the rest wait for a connection, and the pool's timeout may fire. Limit concurrency on purpose with a `Semaphore` (or rely on the connection pool's wait) sized to what the database can take. Each virtual thread can have its own `ThreadLocal` values, so with a million threads a heavy `ThreadLocal` costs a lot of memory. Before Java 24, blocking inside `synchronized` could pin the carrier thread ([C30](13-senior-lab/oops-why-design.md)).
 
 **Interviewer follows up:** "How do you stop a thread?" *You ask it to stop. `interrupt()` sets a flag and makes blocking calls throw `InterruptedException`. The task must check the flag or catch the exception, clean up and return. If you catch `InterruptedException` and cannot rethrow it, call `Thread.currentThread().interrupt()` to restore the flag. `Thread.stop` can leave objects half updated, so it was deprecated long ago and throws `UnsupportedOperationException` since Java 20.*
@@ -270,5 +289,18 @@ Q: Why is wait() called inside a while loop?
 - wait() returns immediately otherwise
 - The JVM requires a loop
 ? Always recheck the condition after waking.
+
+Q: Thread 1 is inside a synchronized instance method of an object. Thread 2 calls a static synchronized method of the same class. What happens?
+- Thread 2 waits until thread 1 leaves
++ Thread 2 runs at once, because the static method locks the Class object and the instance method locks this
+- Deadlock
+- IllegalMonitorStateException
+? Instance synchronized locks this, static synchronized locks the Class object. They are different monitors.
+
+Q: A checkout calls future.get() on three tasks and one remote call never returns. What happens to the request?
+- get() returns null after the default timeout
++ It blocks forever, because get() without arguments has no timeout
+- The executor cancels the task after 30 seconds
+- get() throws ExecutionException at once
+? Use get(timeout, unit) or CompletableFuture.orTimeout, then cancel the task.
 ```
-</text>

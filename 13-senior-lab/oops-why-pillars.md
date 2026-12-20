@@ -519,6 +519,8 @@ p.m()    // "Chi.m"    instance method: real type
 
 **Constructor trap:** An overridable method called from a parent constructor runs on the child before the child's fields are set. The example and the rule are in [C03](13-senior-lab/oops-why-class-object.md).
 
+**Upcasting and downcasting:** `Par p = new Chi();` is an upcast. It is implicit and always safe, and the object does not change, only the declared type through which you see it. `Chi c = (Chi) p;` is a downcast. The compiler allows it because a `Par` might be a `Chi`, and the JVM checks it at run time (`checkcast`), so it throws `ClassCastException` when the object is not a `Chi`. Guard it with a pattern: `if (p instanceof Chi c) { c.chiOnly(); }` (final in Java 16, [JEP 394](https://openjdk.org/jeps/394)). A cast between two unrelated classes, such as `(String) someInteger`, is a compile error. A downcast in business code usually means the parent type is missing an operation: add the method to the parent or interface and let dispatch choose, or use a sealed type with a pattern `switch` when the set of cases is closed.
+
 **Overload order (JLS 15.12.2):** widening first, then boxing, then varargs. `g(5)` with `g(long)`, `g(Integer)` and `g(int...)` calls `g(long)`.
 
 **Production failure:** A class declares `boolean equals(Money m)`. It overloads `equals(Object)` and does not override it. A `HashSet` ignores it. `@Override` would have caught it at compile time.
@@ -563,6 +565,15 @@ Q: Which method is called?
 - Compile error
 - It depends on the JVM
 ? Overload resolution happens at compile time, and the declared type of x is Object.
+
+Q: Chi and Other both extend Par. What happens here?
+> Par p = new Other();
+> Chi c = (Chi) p;
+- Compile error, because the types are unrelated
+- c is null
++ ClassCastException at run time, because the object is an Other and not a Chi
+- It works, and c sees only the Par methods
+? The compiler allows a downcast from Par to Chi. The JVM checks the real class at run time. Use instanceof with a pattern to guard it.
 
 Q: Money declares equals(Money m) with no @Override. What happens in a HashSet of Money?
 - It works, because the method is named equals
