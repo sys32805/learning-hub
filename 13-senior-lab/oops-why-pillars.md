@@ -61,7 +61,7 @@ order.addItem(item);     // checks stock, updates total, rejects duplicates
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** Returning the internal mutable list gives the caller write access to your state. `Collections.unmodifiableList(items)` returns a read-only view, and later changes by the owner show through it. `List.copyOf(items)` (Java 10) returns an immutable snapshot and costs a copy. For JPA, the provider needs a no-argument constructor, which can be `protected`, and with field access it sets private fields by reflection. So you need no public setters.
+**Say it:** Returning the internal mutable list gives the caller write access to your state. `Collections.unmodifiableList(items)` returns a read-only view, and later changes by the owner show through it. `List.copyOf(items)` (Java 10) returns an immutable snapshot and costs a copy. The copy is shallow: if `Item` is mutable, a caller who holds an `Item` can still change it, so make `Item` immutable too or copy each element. `copyOf` also throws `NullPointerException` on a null element. For JPA, the provider needs a no-argument constructor, which can be `protected`, and with field access it sets private fields by reflection. So you need no public setters.
 
 **Example (run on JDK 25.0.3):**
 
@@ -74,7 +74,9 @@ order.add("b");                          // owner adds a second item
 
 **Production failure:** Lombok `@Data` on a JPA entity generates `equals`, `hashCode` and `toString` over every field, including lazy collections. Logging the entity then triggers extra queries or a `LazyInitializationException`.
 
-**Interviewer follows up:** "Does `private` stop reflection?" *The answer is no for plain reflection and yes for JDK internals since Java 17. It is covered in the access-modifier chain later in this track.*
+**Interviewer follows up:** "Does `private` stop reflection?"
+
+**Answer:** No, not for your own classes. `field.setAccessible(true)` reads and writes a private field of an application class on the classpath (run on JDK 25.0.3: it returned the private value). For JDK internal classes it throws `InaccessibleObjectException` unless the package is opened with `--add-opens`. That is strong encapsulation since Java 17 ([JEP 403](https://openjdk.org/jeps/403)). A named module of your own also blocks it unless the package is opened. So `private` guards against honest mistakes, not against code that is trusted to run in your JVM. Detail in C14, [Contracts](13-senior-lab/oops-why-contracts.md).
 
 </details>
 
@@ -82,7 +84,7 @@ order.add("b");                          // owner adds a second item
 
 **Trap:** "Encapsulation means private fields with getters and setters." That describes the syntax, not the purpose.
 
-**When not to:** A pure data carrier with no rules. A `record` is already encapsulated (private final fields and accessors), and wrapping each field in behaviour adds nothing.
+**When not to:** A pure data carrier with no rules. A `record` has private final fields and accessors, so it is encapsulated as long as its components are immutable (`long`, `String`, another record). With a `List` or array component, the accessor hands out the same mutable object. Run on JDK 25.0.3: `new Box(list)` followed by `list.add("b")` shows `[a, b]` in the record, while a compact constructor with `xs = List.copyOf(xs);` keeps `[a]`.
 
 **Pushback:** *Interviewer: "Encapsulation slows the team down. Public fields in a DTO are simpler."* Reply: "For an immutable carrier I agree, and a record gives that. The problem is public mutable fields on objects that have rules."
 
@@ -157,7 +159,7 @@ class FakeGateway implements PaymentGateway {
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** An interface with one implementation and no boundary is indirection: two files, an extra jump in the IDE, and every signature written twice. It pays off in three cases: an external system (payment, SMS), a real second implementation (in-memory against database), or a published API that must stay stable. "For testing" alone is weak, because Mockito mocks classes.
+**Say it:** An interface with one implementation and no boundary is indirection: two files, an extra jump in the IDE, and every signature written twice. It pays off in three cases: an external system (payment, SMS), a real second implementation (in-memory against database), or a published API that must stay stable. "For testing" alone is weak, because Mockito mocks classes, including `final` ones since Mockito 5 made the inline mock maker the default. Also separate a mock (scripted, verifies calls) from a fake such as `FakeGateway` (a working simple implementation). Prefer a fake when behaviour matters, because a mock only repeats what you told it.
 
 **Example:** `OrderService` plus `OrderServiceImpl` with nothing else implementing it for years. Nobody ever swaps it, and every change touches two files. Delete the interface and add it back the day a second implementation appears. That is a mechanical refactor in an IDE.
 
@@ -202,9 +204,9 @@ Q: When is an interface with a single implementation justified?
 - Only when Mockito cannot mock the class
 ? The boundary and the second implementation are the reasons. Mockito can mock classes, so testing alone is a weak reason.
 
-Q: How does Spring provide an implementation of a Spring Data repository interface?
+Q: How does Spring provide the query methods of a Spring Data repository interface?
 - It generates a source file at build time and compiles it
-- It scans for a class named like the interface plus Impl
+- It requires you to write a class named like the interface plus Impl for every method
 + It creates a JDK dynamic proxy at start-up whose handler runs the derived query
 - It uses a CGLIB subclass of the interface
 ? CGLIB subclasses classes, not interfaces. A repository interface is implemented by a java.lang.reflect.Proxy.
@@ -236,12 +238,15 @@ Q: What does Spring Boot use by default for a @Transactional bean with no interf
 
 ```java
 abstract class Account {
-    protected long balance;
+    private long balance;
     void deposit(long p) { balance += p; }
+    protected long balance() { return balance; }
     abstract long monthlyInterest();
 }
-class SavingsAccount extends Account { long monthlyInterest() { return balance / 100; } }
+class SavingsAccount extends Account { long monthlyInterest() { return balance() / 100; } }
 ```
+
+The field is `private` so a subclass cannot break the rule from [C05](13-senior-lab/oops-why-pillars.md). The subclass reads it through a `protected` method.
 
 **Interviewer follows up:** "Then why does everyone say prefer composition?"
 
@@ -278,11 +283,11 @@ The fix is composition: hold a `Set<E>` and forward the calls you need.
 
 **Say it:** A subclass depends on the parent's self-calls (which method calls which), and the next release can change them. So a class is either designed and documented for inheritance, or forbidden: make it `final`, or use `sealed` for a closed list of subclasses (Java 17). Composition costs forwarding code, which an IDE can generate. Spring extends classes that are designed for it, such as `AbstractRoutingDataSource` and `OncePerRequestFilter`.
 
-**Spring link:** A CGLIB proxy is a generated subclass of your bean. A `final` class or a `final` method cannot be overridden, so it gets no proxy behaviour, and `@Transactional` on a `final` method does nothing. The proxy mechanism is explained in the Spring pages.
+**Spring link:** A CGLIB proxy is a generated subclass of your bean, and the two cases differ. A `final` class cannot be subclassed at all, so Spring fails at start-up when it needs a class proxy for it. A `final` method inside a non-final class is skipped silently: the proxy cannot override it, so `@Transactional` on it does nothing. The proxy mechanism is explained in the Spring pages.
 
-**Typical failure (illustrative):** A team subclassed a library's HTTP client to add logging, overriding one method. A library upgrade made the parent call that method from a new place, and every request was logged twice.
+**Typical failure (illustrative, invented for teaching):** A team subclasses a library's HTTP client to add logging, overriding one method. A library upgrade makes the parent call that method from a new place, and every request is logged twice.
 
-**Interviewer follows up:** "Why does Spring need non-final classes for CGLIB?" *Because the proxy is a subclass.*
+**Interviewer follows up:** "Give me a case where inheritance breaks Liskov." *`Square extends Rectangle`: see [C16 SOLID](13-senior-lab/oops-why-design.md).*
 
 </details>
 
@@ -324,10 +329,10 @@ Q: Why does @Transactional on a final method do nothing in a Spring bean?
 
 Q: What does sealed give you that final does not?
 - Faster method calls
-+ A closed hierarchy: a fixed list of permitted subclasses, so the compiler can check a switch over them
++ A closed hierarchy: a fixed list of permitted subclasses. From Java 21 the compiler can also check a pattern switch over them for exhaustiveness.
 - Permission to extend from any package
 - Automatic equals and hashCode
-? sealed (Java 17) lets a type be extended only by the classes it permits.
+? sealed (Java 17, JEP 409) lets a type be extended only by the classes it permits. Exhaustive pattern switch over sealed types needs Java 21 (JEP 441).
 ```
 
 ---
@@ -377,6 +382,13 @@ class Wallet implements Upi, Card {
 
 Delete the `pay()` in `Wallet` and the class does not compile.
 
+**Two more cases the three rules do not show:**
+
+1. An interface can cancel an inherited default by redeclaring the method as abstract: `interface B extends A { String who(); }` where `A` has `default String who()`. A class implementing `B` must now implement `who()`. Rule two (the more specific interface wins) picks `B`'s abstract version, so `A`'s default is gone for that class.
+2. If a class inherits a default from one interface and an abstract method with the same signature from another, with no rule choosing one, the compiler reports an error and the class must override ([JLS 8.4.8.4](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.4)).
+
+Interface constants are different from methods: if two interfaces both declare a field `MAX`, the simple name `MAX` in the implementing class is ambiguous and does not compile. Write `A.MAX` or `B.MAX`.
+
 **Interviewer follows up:** "Why did Java add default methods at all?"
 
 </details>
@@ -390,7 +402,7 @@ Delete the `pay()` in `Wallet` and the class does not compile.
 
 **Production failure:** A library adds a default method `describe()` to an interface in version 2. Your class implements that interface and another one with its own `describe()`. Without recompiling, it fails at run time with `IncompatibleClassChangeError: Conflicting default methods`. With recompiling, it fails at compile time.
 
-**Interviewer follows up:** "Abstract class or interface now that interfaces have defaults?" *That is the next chain, in the contracts page of this track.*
+**Interviewer follows up:** "Abstract class or interface now that interfaces have defaults?" *Answered in C10, [Contracts](13-senior-lab/oops-why-contracts.md): a class can hold state and constructors, an interface cannot.*
 
 </details>
 
@@ -469,7 +481,7 @@ paymentMethod.pay(amount);
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The compiler uses declared types to choose the signature (overload resolution). At run time, `invokevirtual` looks up that signature in the actual class's method table. Only instance methods are looked up at run time. Fields, `static` methods and `private` methods are resolved by the declared type, so a child's field or static method hides the parent's but does not override it.
+**Say it:** The compiler uses declared types to choose the signature (overload resolution). At run time, `invokevirtual` looks up that signature in the actual class's method table. Only instance methods are looked up at run time. Fields and `static` methods are resolved by the declared type, so a child's field or static method hides the parent's but does not override it. A `private` method is not inherited and cannot be overridden: a call to it inside the parent always runs the parent's version (the JVM calls it with `invokespecial`, or `invokevirtual` on a nestmate since Java 11, but with no override lookup).
 
 | Decided at | What |
 |------------|------|
@@ -494,13 +506,15 @@ p.m()    // "Chi.m"    instance method: real type
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** A virtual call loads the object's class, reads the method from its table and jumps, so it costs a few instructions. HotSpot profiles each call site. A site that sees one or two classes is inlined behind a class check. A site that sees three or more (megamorphic) falls back to the table lookup and loses inlining. This matters only in hot loops. The override rules protect callers compiled against the parent: same signature, return type the same or narrower, no broader checked exceptions, and access not narrower.
+**Say it:** A virtual call loads the object's class, reads the method from its table and jumps, so it costs a few instructions. HotSpot profiles each call site. A site that sees one or two classes is inlined behind a class check. A site that sees three or more (megamorphic) usually falls back to the table lookup and loses inlining, although HotSpot can still inline a receiver that dominates the profile. This matters only in hot loops. The override rules protect callers compiled against the parent: same signature, return type the same or narrower, no broader checked exceptions, and access not narrower. A covariant return is implemented by a compiler-generated bridge method with the parent's return type.
+
+**Constructor trap:** An overridable method called from a parent constructor runs on the child before the child's fields are set. The example and the rule are in [C03](13-senior-lab/oops-why-class-object.md).
 
 **Overload order (JLS 15.12.2):** widening first, then boxing, then varargs. `g(5)` with `g(long)`, `g(Integer)` and `g(int...)` calls `g(long)`.
 
 **Production failure:** A class declares `boolean equals(Money m)`. It overloads `equals(Object)` and does not override it. A `HashSet` ignores it. `@Override` would have caught it at compile time.
 
-**Interviewer follows up:** "Why covariant returns and narrower exceptions? Why is that the Liskov principle?" *This leads into the SOLID chains later in this track.*
+**Interviewer follows up:** "Why covariant returns and narrower exceptions? Why is that the Liskov principle?" *A caller written against the parent must keep working with any child. A narrower return type or fewer exceptions never surprises that caller. A broader exception would. See [C16 SOLID](13-senior-lab/oops-why-design.md).*
 
 </details>
 

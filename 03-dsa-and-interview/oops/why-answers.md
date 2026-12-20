@@ -233,4 +233,4 @@ Choice → Why → What goes wrong otherwise → Trade-off
 
 Next: [Spring WHY answers](05-spring-boot/interview/why-answers.md)
 
-**Go deeper:** these answers stop at one level. For three levels with examples and interviewer follow-ups, see [OOPs, three levels of why](13-senior-lab/oops-why.md).
+**Go deeper:** these answers stop at one level. For three levels with examples and interviewer follow-ups, see [OOPs, three levels of why](13-senior-lab/oops-why.md). The chain index there maps each answer on this page to its chain (C01 to C33).

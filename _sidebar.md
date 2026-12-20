@@ -9,6 +9,9 @@
   * [OOPs: 3 levels of why](13-senior-lab/oops-why.md)
   * [Why: class, object, constructor](13-senior-lab/oops-why-class-object.md)
   * [Why: the pillars](13-senior-lab/oops-why-pillars.md)
+  * [Why: contracts, final, String](13-senior-lab/oops-why-contracts.md)
+  * [Why: generics, exceptions, streams](13-senior-lab/oops-why-language.md)
+  * [Why: SOLID, patterns, threads](13-senior-lab/oops-why-design.md)
 * **Interview prep**
   * [Roadmap](03-dsa-and-interview/INTERVIEW-PREP.md)
   * [DSA hub](03-dsa-and-interview/README.md)

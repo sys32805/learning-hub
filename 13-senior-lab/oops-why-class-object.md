@@ -53,9 +53,11 @@ new Money(-5);                       // fails here: IllegalArgumentException: ne
 
 **Say it:** Public fields make every caller depend on the layout, so you cannot add validation or change the representation without breaking them. A class hides layout behind methods. The cost is real. Each object has a header (12 bytes on 64-bit HotSpot with compressed class pointers, 8 bytes with compact object headers) plus a reference to it. Millions of small objects mean pointer chasing and GC work.
 
-**Example (typical case):** A batch that sums 50 million order lines built a `Money` object per line and spent its time in GC. The fix was a `long[]` of paise inside the hot loop and `Money` only at the edges. Value classes (Project Valhalla, JEP 401) are proposed to remove the identity cost. They are not in Java 25.
+**Example (illustrative, not from a named system):** A batch that sums 50 million order lines builds a `Money` object per line and spends its time in GC. A fix is a `long[]` of paise inside the hot loop and `Money` only at the edges. Value classes (Project Valhalla, JEP 401) are proposed to remove the identity cost. They are not in Java 25.
 
 **Interviewer follows up:** "Record, class or Lombok `@Value`: which and why?"
+
+**Answer:** Use a record for an immutable data carrier (Java 16): the compiler writes the constructor, accessors, `equals`, `hashCode` and `toString`. Use a class when you need mutable state, inheritance, a hidden representation or a no-argument constructor (JPA entities). Lombok `@Value` gives the same result as a record on older Java versions but needs an annotation processor. A record is only shallowly immutable: for `record Order(List<String> items)`, a caller who keeps the list can still change it after construction. Copy in the compact constructor: `items = List.copyOf(items);`. That is the Level 2 of the encapsulation chain, see [C05](13-senior-lab/oops-why-pillars.md).
 
 </details>
 
@@ -133,7 +135,7 @@ System.out.println(a.equals(b));   // false unless Account overrides equals
 
 **Say it:** Identity means which object it is, and `==` compares references. State is the field values. Equality is a rule you define for "the same thing". A payment transaction is its id: two transactions with equal amounts are different transactions. `Money(500)` is its value: any two are interchangeable. The default `equals` is `==`, so a value type must override it.
 
-**Example:** `record Money(long paise)` gets value-based `equals` and `hashCode` for free, so `new Money(500).equals(new Money(500))` is `true`. A hand-written `Transaction` class compares by `id` only. The `hashCode` contract is covered in a later chain of this track.
+**Example:** `record Money(long paise)` gets value-based `equals` and `hashCode` for free, so `new Money(500).equals(new Money(500))` is `true`. A hand-written `Transaction` class compares by `id` only. If you override `equals` you must override `hashCode` too. Why, and what breaks in a `HashSet` otherwise, is in [C13](13-senior-lab/oops-why-contracts.md).
 
 **Interviewer follows up:** "Java passes objects by reference, right?"
 
@@ -164,13 +166,13 @@ After `addTo(list); reassign(list);` the caller's list is `[x]`. **Production fa
 
 **Trap:** "Primitives are by value and objects are by reference." Both are by value. What is copied differs.
 
-**When not to:** Do not override `equals` for an entity whose id is assigned by the database and is `null` before save, unless you handle that case. See the JPA pages later in this track.
+**When not to:** Do not override `equals` for an entity whose id is assigned by the database and is `null` before save, unless you handle that case. See C13 in [Contracts](13-senior-lab/oops-why-contracts.md).
 
 **Pushback:** *Interviewer: "C++ has references, so Java must too."* Reply: "A C++ reference aliases the caller's variable, so reassigning it changes the caller. A Java reference variable is copied, so it cannot."
 
 **If you come from:** C# `ref` and `out` pass the variable itself. Java has no equivalent. Python and JavaScript behave like Java ("pass by object reference").
 
-**Version line:** No version dependence. See JLS 15.12.4.5 ([spec](https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.5)). For the `Integer` cache surprise with `==`, see [Java bridge](13-senior-lab/java-bridge.md).
+**Version line:** No version dependence. Each parameter is a new variable initialised with the argument value: [JLS 8.4.1](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.1) and [JLS 15.12.4.2](https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.2). For the `Integer` cache surprise with `==`, see [Java bridge](13-senior-lab/java-bridge.md).
 
 **Revise the basics:** [Object and memory](03-dsa-and-interview/oops/object-memory.md).
 
@@ -192,12 +194,12 @@ Q: Which statement is correct?
 - Java passes by value only inside lambdas
 ? One rule for everything: the argument value is copied. For objects the copied value is the reference.
 
-Q: Two Money objects hold 500 paise each. What gives true?
-- a == b, for any class
-+ a.equals(b), if Money is a record or overrides equals
-- a.hashCode() == b.hashCode(), and nothing else is needed
-- Both are always false
-? Two separate objects are never ==. A record (or an overridden equals) compares by value.
+Q: Money is a record. a and b are two separate objects with 500 paise each. Which single statement proves, by itself, that Money is compared by value?
+- a == b is true
++ a.equals(b) is true although a != b
+- a.hashCode() is not zero
+- a.getClass() == b.getClass()
+? Two separate objects are never ==. Equal hash codes alone do not prove equality, because different values can share a hash. The record's generated equals compares the fields.
 ```
 
 ---
@@ -246,7 +248,7 @@ Account b = new Account("A1", -1);   // throws IllegalArgumentException in the c
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The dependencies become `final` fields and appear in the constructor signature. A unit test can call `new OrderService(fakeRepo)` without a container. A missing bean fails at startup, not on the first request. Spring calls the constructor by reflection. With a single constructor, `@Autowired` is not needed (Spring 4.3 and later). Too many parameters is a signal that the class has too many jobs.
+**Say it:** The dependencies become `final` fields and appear in the constructor signature. A unit test can call `new OrderService(fakeRepo)` without a container. A missing bean fails at startup with either style (a required `@Autowired` field fails too), so that is not the difference. The difference is that an object built with `new` cannot be left half-wired. Spring calls the constructor by reflection. With a single constructor, `@Autowired` is not needed (Spring 4.3 and later). Too many parameters is a signal that the class has too many jobs.
 
 **Example:**
 
@@ -260,7 +262,22 @@ class OrderService {
 
 **Circular references:** Constructor injection cannot resolve a cycle and fails at startup. Since Spring Boot 2.6, cycles are also refused for field and setter injection unless you set `spring.main.allow-circular-references=true`.
 
-**Interviewer follows up:** "Why does the default constructor disappear when I add one? Why must `super()` come first?"
+**Interviewer follows up:** "Why does the default constructor disappear when I add one? Why must `super()` come first? What if the parent constructor calls a method the child overrides?"
+
+**Answer, why the parent runs first:** The child's constructor may use inherited fields, so the parent part of the object must be valid before the child part starts. The compiler therefore inserts `super()` as the first step if you do not write it. The order is: parent constructor, then the child's field initialisers, then the rest of the child constructor.
+
+**The trap (run on JDK 25.0.3):**
+
+```java
+class P { P() { System.out.println("P sees " + init()); } String init() { return "P"; } }
+class C extends P {
+    String f = "set";
+    @Override String init() { return f; }
+}
+new C();   // prints "P sees null": the child's field initialiser has not run yet
+```
+
+The overridden method runs in the child but reads a child field that is still `null` (or `0`). The same happens with `this` passed to another thread or a listener from inside a constructor (`this` escape), which also voids the `final`-field guarantee above. A `final` field that is a compile-time constant, such as `final int n = 7`, is already inlined, so it reads 7 even then. Rule: a constructor must not call an overridable method. Make the method `private` or `final`, or move the work to a factory method.
 
 </details>
 
@@ -370,7 +387,7 @@ static Seat of(String code) { return new Seat(code); }   // factory
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The JVM initialises a class once, under an initialisation lock (JLS 12.4.2). Other threads that need the class wait until the static initialiser finishes, then see its writes. The holder idiom uses this: a nested class loads on the first `get()`, so the singleton is lazy and thread-safe without `synchronized`. `main` is static because the launcher calls it before any object exists.
+**Say it:** The JVM initialises a class once, under an initialisation lock (JLS 12.4.2). Other threads that need the class wait until the static initialiser finishes, then see its writes. The holder idiom uses this: the nested class is initialised on the first `get()` (loading may happen earlier, initialisation is what runs the static code, [JLS 12.4.1](https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.1)), so the singleton is lazy and thread-safe without `synchronized`. `main` is static because the launcher calls it before any object exists.
 
 **Example:**
 
@@ -385,6 +402,12 @@ class Holder {
 
 **Production failure:** If a static initialiser throws (for example, a missing config file), the first use throws `ExceptionInInitializerError`. Every later use throws `NoClassDefFoundError`, which hides the cause. Read the first exception in the log.
 
+**Initialisation triggers:** A class is initialised on its first instance creation, first static method call, or first use of a non-constant static field. Merely writing `Holder.class` does not initialise it, and neither does reading a `static final` compile-time constant.
+
+**Order with inheritance:** parent static initialisers, child static initialisers, then for each `new`: parent instance initialisers and constructor, child instance initialisers and constructor.
+
+**Is the holder idiom the best singleton?** Not always. Three things break a plain singleton: reflection can call the private constructor (`setAccessible(true)`), serialisation can create a second instance unless you add `readResolve`, and a second class loader gets its own copy. A single-element `enum` singleton is safe against the first two, which is why Effective Java recommends it. In Spring, you rarely write a singleton by hand: the container's singleton scope gives one per container and is testable.
+
 **Interviewer follows up:** "Static `main` is the rule? What about Java 25?"
 
 </details>
@@ -398,7 +421,7 @@ class Holder {
 
 Run on JDK 25.0.3: a file `Hello.java` containing only `void main() { System.out.println("hello"); }` runs with `java Hello.java`. On Java 21 the same file does not compile without `--enable-preview`.
 
-**What-if:** Replace the holder with `private static final Holder I = new Holder();` in the outer class. Predict when it is created. *When the class loads, even if nobody calls `get()`.*
+**What-if:** Replace the holder with `private static final Holder I = new Holder();` in the outer class. Predict when it is created. *When the outer class is initialised (for example, when any other static method of it is first called), even if nobody calls `get()`.*
 
 **Trap:** "Static methods are faster." The JIT inlines small instance methods too. The reason to choose `static` is that there is no object state, not speed.
 
@@ -416,7 +439,7 @@ Run on JDK 25.0.3: a file `Hello.java` containing only `void main() { System.out
 Q: Why is the holder idiom lazy and thread-safe without synchronized?
 - The compiler inserts a lock around every static method
 - Static fields are volatile
-+ The JVM initialises a class once under an initialisation lock, and the nested class loads only on the first get()
++ The JVM initialises a class once under an initialisation lock, and the nested class is initialised only on the first get()
 - The holder is created at JVM start-up
 ? JLS 12.4.2 makes class initialisation thread-safe, and the nested class is not initialised until first use.
 
@@ -426,6 +449,16 @@ Q: A static initialiser throws on first use. What do later uses throw?
 + NoClassDefFoundError, which hides the original cause
 - NullPointerException
 ? The first failure is ExceptionInInitializerError. After that the class is marked erroneous.
+
+Q: What does this print?
+> class P { P() { System.out.println(init()); } String init() { return "P"; } }
+> class C extends P { String f = "set"; String init() { return f; } }
+> new C();
+- P
+- set
++ null
+- Compile error
+? The parent constructor runs before the child's field initialisers, so the overridden init() reads f while it is still null.
 
 Q: Why is a static SimpleDateFormat shared by request threads a bug?
 + It is not thread-safe, because it keeps mutable internal state, so concurrent calls can give wrong dates
