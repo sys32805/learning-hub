@@ -39,3 +39,5 @@ Revise **one topic per day**, then say answers out loud.
 4. Check answers  
 
 Code demos: [examples on GitHub](https://github.com/sys32805/learning-hub/tree/main/03-dsa-and-interview/oops/examples)
+
+**Go deeper:** every concept here can be asked three levels deep. Practise the chains in [OOPs, three levels of why](13-senior-lab/oops-why.md).

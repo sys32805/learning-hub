@@ -6,6 +6,9 @@
   * [Java bridge](13-senior-lab/java-bridge.md)
   * [Spring Boot scenarios](13-senior-lab/spring-boot-scenarios.md)
   * [Production debugging](13-senior-lab/production-debugging.md)
+  * [OOPs: 3 levels of why](13-senior-lab/oops-why.md)
+  * [Why: class, object, constructor](13-senior-lab/oops-why-class-object.md)
+  * [Why: the pillars](13-senior-lab/oops-why-pillars.md)
 * **Interview prep**
   * [Roadmap](03-dsa-and-interview/INTERVIEW-PREP.md)
   * [DSA hub](03-dsa-and-interview/README.md)

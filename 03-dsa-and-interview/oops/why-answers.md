@@ -232,3 +232,5 @@ Choice → Why → What goes wrong otherwise → Trade-off
 8. Why Strategy pattern?
 
 Next: [Spring WHY answers](05-spring-boot/interview/why-answers.md)
+
+**Go deeper:** these answers stop at one level. For three levels with examples and interviewer follow-ups, see [OOPs, three levels of why](13-senior-lab/oops-why.md).
