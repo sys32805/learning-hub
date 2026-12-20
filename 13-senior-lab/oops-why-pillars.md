@@ -150,6 +150,8 @@ class FakeGateway implements PaymentGateway {
 
 `OrderService` takes a `PaymentGateway`. Tests pass `FakeGateway`.
 
+**Abstraction or encapsulation?** Encapsulation hides state so that a class can enforce its rules: a `Wallet` keeps `balance` private so that only `debit` and `credit` can change it, and the balance can never go below zero ([C05](13-senior-lab/oops-why-pillars.md)). Abstraction hides the "how" behind a contract so the implementation can vary: `OrderService` knows `PaymentGateway.charge`, and not whether Razorpay or PayU is behind it. One protects the data inside one class. The other draws the line between callers and implementations.
+
 **Interviewer follows up:** "Mockito can mock a concrete class. Why make an interface for one implementation?"
 
 </details>
@@ -197,6 +199,13 @@ class FakeGateway implements PaymentGateway {
 **Revise the basics:** [Abstract vs interface](03-dsa-and-interview/oops/abstract-vs-interface.md).
 
 ```quiz
+Q: A Wallet class keeps balance private and exposes debit() that refuses to go below zero. OrderService calls a PaymentGateway interface without knowing the vendor. Which is which?
+- The Wallet is abstraction and the PaymentGateway is encapsulation
++ The Wallet is encapsulation (hides state to protect a rule) and the PaymentGateway is abstraction (hides the how behind a contract)
+- Both are encapsulation
+- Both are abstraction
+? Encapsulation protects state and its rules. Abstraction lets the implementation vary behind a contract.
+
 Q: When is an interface with a single implementation justified?
 - Always, because it follows the dependency inversion principle
 + When it marks a boundary, such as an external payment system, or a second implementation is expected

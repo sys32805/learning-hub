@@ -88,7 +88,7 @@ flowchart TD
 | C34 | Why a stack, a heap and a garbage collector? How does a Java program leak? | [Memory and threads](13-senior-lab/oops-why-memory-threads.md) |
 | C35 | Why threads, why locks and `ReentrantLock`, why thread pools? | [Memory and threads](13-senior-lab/oops-why-memory-threads.md) |
 
-**Where the other numbers went:** composition over inheritance (C15) is inside C07. Spring's IoC container, proxies and singleton scope (C21, C27, C28) are Spring mechanisms, answered in C06, C07, C29 and the Spring pages. Each one-level answer on [WHY answers](03-dsa-and-interview/oops/why-answers.md) maps to a chain here:
+**Where the other numbers went:** the five SOLID letters (C16 to C20) are answered together in the one SOLID chain, C16. Composition over inheritance (C15) is inside C07. Spring's IoC container, proxies and singleton scope (C21, C27, C28) are Spring mechanisms, answered in C06, C07, C29 and the Spring pages. Each one-level answer on [WHY answers](03-dsa-and-interview/oops/why-answers.md) maps to a chain here:
 
 | WHY answer | Chain |
 |------------|-------|

@@ -164,7 +164,7 @@ A record is immutable only if its components are, which is the [C05](13-senior-l
 
 **Spring link:** A `final` `@Service` class fails at start-up when Spring needs a CGLIB class proxy. A `final` method in a normal class is skipped silently, so `@Transactional` on it does nothing. Kotlin classes are `final` by default, so the `kotlin-spring` (all-open) compiler plugin opens classes annotated with Spring annotations.
 
-**Production failure:** Reflection can change a `final` instance field with `setAccessible(true)`, but the JIT may already have inlined the old value, so readers see mixed results. Never rely on it. A `static final` field cannot be set through reflection at all.
+**Production failure:** Reflection can change a `final` instance field with `setAccessible(true)`, but the JIT may not see the change (HotSpot trusts `static final` fields as constants), so readers can see mixed results. Never rely on it. A `static final` field cannot be set through reflection, and records and hidden classes reject `setAccessible` writes to their final fields.
 
 **Interviewer follows up:** "Is `final` on a method parameter worth writing?" *It adds noise and no run-time effect. Many teams enable it with a linter. Prefer small methods instead.*
 
@@ -359,7 +359,7 @@ System.out.println(s.size());   // 2 (almost always). With hashCode = id.hashCod
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** `HashMap` spreads the hash (high bits XOR low bits), picks a bucket by `hash & (n - 1)` and walks the chain comparing with `equals`. A bucket with 8 or more entries becomes a balanced tree (Java 8) only when the table has at least 64 slots. Otherwise the table resizes. So a bad `hashCode` that returns a constant puts every key in one bucket. Keys that are `Comparable` keep lookups at O(log n) in the tree. Keys that are not `Comparable` fall back to searching the whole tree, so a lookup costs O(n).
+**Say it:** `HashMap` spreads the hash (high bits XOR low bits), picks a bucket by `hash & (n - 1)` and walks the chain comparing with `equals`. The table size is always a power of two so that `hash & (n - 1)` equals the remainder `hash % n` without a division. The mask uses only the low bits, so without the spread, hash codes that differ only in their high bits would all land in the same bucket. XOR-ing the high 16 bits into the low bits lets them count. The default load factor is 0.75: when the entry count passes 0.75 times the table size, the table doubles and every entry is placed again, which is an O(n) pause for that one `put`. If you know the size up front, create the map with enough capacity (entries / 0.75, rounded up) to skip the resizes. A bucket with 8 or more entries becomes a balanced tree (Java 8) only when the table has at least 64 slots. Otherwise the table resizes. So a bad `hashCode` that returns a constant puts every key in one bucket. Keys that are `Comparable` keep lookups at O(log n) in the tree. Keys that are not `Comparable` fall back to searching the whole tree, so a lookup costs O(n).
 
 **Measured (run on JDK 25.0.3):** a `HashSet` whose keys all return the hash 42, doing 2,000 `contains` calls: 84 ms with 10,000 non-`Comparable` keys, and 713 ms with 40,000 (the cost grows with the number of keys). The same keys made `Comparable`: 13 ms and about 0 ms. A `HashSet` of 100,000 such entities would be slow for every `contains`.
 
@@ -492,7 +492,7 @@ The reason: otherwise `Child` could reach into the protected state of any other 
 
 **Production failure:** After a move to Java 17, an old serialisation or mocking library fails with `InaccessibleObjectException: Unable to make field private final byte[] java.lang.String.value accessible`. Upgrade the library, or add `--add-opens java.base/java.lang=ALL-UNNAMED` as a stopgap.
 
-**Interviewer follows up:** "So is `private` a security feature?" *No. It is a design feature. Security needs a boundary the code cannot cross, such as a separate process or a module that is not opened.*
+**Interviewer follows up:** "So is `private` a security feature?" *No. It is a design feature. Security needs a boundary the code cannot cross, such as a separate process or a module that is not opened. The old in-JVM answer, the `SecurityManager`, was deprecated for removal in Java 17 and permanently disabled in Java 24 ([JEP 486](https://openjdk.org/jeps/486)).*
 
 </details>
 

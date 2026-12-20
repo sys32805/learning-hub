@@ -265,7 +265,7 @@ class Order {
 
 **Production failure:** A lambda capturing `this` and stored in a static map keeps the whole bean alive across a redeploy.
 
-**Interviewer follows up:** "Why must captured locals be effectively final?" *Because they are copied. A mutable local would give two diverging copies. Use an `AtomicInteger` or a one-element array if you need a changing counter, or better, a stream operation.*
+**Interviewer follows up:** "Why must captured locals be effectively final?" *Because they are copied. A local lives in a stack frame that is gone when the lambda runs later or on another thread, so sharing the variable would need a hidden heap cell and would add data races. A mutable local would give two diverging copies. Use an `AtomicInteger` or a one-element array if you need a changing counter, or better, a stream operation.*
 
 </details>
 
@@ -340,7 +340,7 @@ void setStatus(Status s) { }           // only these three
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** An enum is a class. Each constant can have fields, a constructor and its own method body (a strategy per constant). `EnumMap` and `EnumSet` use the ordinal and are much faster and smaller than a `HashMap` or `HashSet` for enum keys.
+**Say it:** An enum is a class that implicitly extends `java.lang.Enum`, so it cannot extend another class, but it can implement interfaces. It is implicitly final, except that an enum with a constant that has a body is implicitly sealed (each such constant is an anonymous subclass). `values()` returns a fresh array copy on every call, and `valueOf` throws `IllegalArgumentException` for an unknown name. Each constant can have fields, a constructor and its own method body (a strategy per constant). `EnumMap` and `EnumSet` use the ordinal and are much faster and smaller than a `HashMap` or `HashSet` for enum keys.
 
 **Example:**
 
@@ -546,6 +546,7 @@ long total = orders.stream()
 <details>
 <summary>Model answer, example, next question</summary>
 
+**Traps:** `Collectors.toMap` throws `IllegalStateException` on a duplicate key unless you pass a merge function. `sorted` is a stateful operation that buffers every element before passing any on. On a parallel stream, `forEach` does not keep the encounter order and `forEachOrdered` does.
 **Say it:** Each stage is a lambda call and boxing can creep in (`Stream<Integer>` instead of `IntStream`), so a tight loop over primitives is often faster as a `for` loop. Parallel streams run on the shared `ForkJoinPool.commonPool()`, which has about one thread per CPU core. A blocking call inside (HTTP, JDBC) starves every other parallel stream in the JVM. They help only for large CPU-bound work on data that splits well (arrays, `ArrayList`), and never with shared mutable state.
 
 **Production failure (illustrative):** A request handler uses `ids.parallelStream().map(client::fetch)` to call a slow service. Under load, all common-pool threads are blocked, and unrelated parallel work in the same JVM stalls. Use an executor sized for I/O, or virtual threads (Java 21).

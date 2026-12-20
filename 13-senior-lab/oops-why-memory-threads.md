@@ -15,7 +15,7 @@ Part of [OOPs, three levels of why](13-senior-lab/oops-why.md). Code on this pag
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** Each thread has its own stack. Every method call pushes a frame holding the local primitives and the references. When the method returns, the frame is popped and its space is reused at once, with no collector involved. Every object lives on the heap, which all threads share. The heap exists because an object often outlives the method that created it, for example when you put it in a list or a field. The class metadata (method code, constants) is in Metaspace, which replaced PermGen in Java 8.
+**Say it:** Each thread has its own stack. Every method call pushes a frame holding the local primitives and the references. When the method returns, the frame is popped and its space is reused at once, with no collector involved. Every object lives on the heap, which all threads share. The heap exists because an object often outlives the method that created it, for example when you put it in a list or a field. The class metadata (method code, constants) is in Metaspace, which replaced PermGen in Java 8. A `static` field belongs to the class, but an object it refers to is on the heap and stays reachable while the class is loaded. The string pool is on the heap too (it moved there from PermGen in Java 7), so pooled strings are collected like other objects. The two failures are different: `StackOverflowError` means one thread's stack is full, usually from recursion with no end. `OutOfMemoryError: Java heap space` means the shared heap is full of reachable objects.
 
 **Example (a food order):**
 
@@ -41,6 +41,7 @@ The JIT can skip the heap allocation when escape analysis proves an object never
 
 **Say it:** HotSpot does not count references. It marks everything reachable from the GC roots (local variables on thread stacks, static fields, active threads, JNI references) and treats the rest as garbage. So a cycle that nothing outside points to is collected. This is the difference from reference counting, where a cycle never reaches zero.
 
+**Why the heap has a young and an old generation:** Most objects die soon after they are created (the weak generational hypothesis: a request object, a temporary list). The collector keeps new objects in a young area and collects only that area often (a minor collection). That is cheap because few objects there are alive: survivors are copied out and the rest of the area is reused whole, which also removes fragmentation. Objects that survive several minor collections are promoted to the old area, which is collected less often (a full or mixed collection) and costs more. Some phases must stop all application threads so that references do not change while the collector reads them. That is a stop-the-world pause, and modern collectors (G1, ZGC) work to keep it short.
 **Example (run on JDK 25.0.3):** Two `Node` objects that point to each other, with the only outside references set to `null`, were collected: a `WeakReference` to one of them was cleared after `System.gc()`. When a second local variable still held a different object, its `WeakReference` stayed set. `System.gc()` is a request, so a test like this is a demonstration and not something to rely on in production code.
 
 ```java
@@ -60,7 +61,7 @@ System.gc();                                     // w.get() is null afterwards
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** A leak is a reachable object nobody needs. The usual causes are a `static` map used as a cache that never evicts, a `ThreadLocal` set on a pooled thread and never removed (the thread lives for the life of the pool, so its value does too), and listeners that are registered and never removed. The symptom is old-generation usage that rises after every full collection, followed by `OutOfMemoryError: Java heap space`. Evidence: take a heap dump (`jcmd <pid> GC.heap_dump file.hprof`), open it in Eclipse MAT, and look at the dominator tree for the largest retained size and the path to the GC root. Two class histograms (`jcmd <pid> GC.class_histogram`) a few minutes apart show which class grows.
+**Say it:** A leak is a reachable object nobody needs. The usual causes are a `static` map used as a cache that never evicts, a `ThreadLocal` set on a pooled thread and never removed (the thread lives for the life of the pool, so its value does too), and listeners that are registered and never removed. The symptom is old-generation usage that rises after every full collection, followed by `OutOfMemoryError: Java heap space`. The `ThreadLocal` case has a detail interviewers ask about: each thread holds a `ThreadLocalMap` whose keys are weak references to the `ThreadLocal`, but whose values are strong references. When the `ThreadLocal` object is gone, the key becomes null, yet the value stays reachable from the thread. The map removes such stale entries only when it is used again on that thread (a later `get`, `set` or `remove`), so on a pooled thread that no longer touches it, the value can stay for a long time. Call `remove()` in a `finally` block. Evidence: take a heap dump (`jcmd <pid> GC.heap_dump file.hprof`), open it in Eclipse MAT, and look at the dominator tree for the largest retained size and the path to the GC root. Two class histograms (`jcmd <pid> GC.class_histogram`) a few minutes apart show which class grows.
 
 **Example (a booking service):**
 
@@ -113,7 +114,7 @@ Q: Why does a ThreadLocal on a pooled thread often leak?
 + The pool thread lives as long as the pool, so the value stays reachable until remove() is called
 - ThreadLocal is never cleared when the thread ends
 - The GC ignores thread-local data
-? Call remove() in a finally block when the task finishes. After the thread dies, the value becomes unreachable.
+? The map's key is weak but its value is strong, and stale entries are cleared only when the map is used again on that thread. Call remove() in a finally block when the task finishes.
 
 Q: A heap dump shows one HashMap with a retained size of 3 GB, reachable from a static field. What is the next step?
 - Increase -Xmx
@@ -148,6 +149,7 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 // get() the three results: the wait is the slowest call, not the sum
 ```
 
+**Thread basics:** `start()` asks the JVM to create a new thread that then runs `run()`. Calling `run()` directly just runs the method on the current thread, so nothing happens in parallel, and calling `start()` twice throws `IllegalThreadStateException`. `Runnable.run()` returns nothing and cannot throw a checked exception. `Callable.call()` returns a value and may throw, and you read the value from the `Future`. A thread is in one of six states (`Thread.State`): `NEW`, `RUNNABLE`, `BLOCKED` (waiting to enter a `synchronized` block), `WAITING` (in `wait()`, `join()` or `park` with no timeout), `TIMED_WAITING` (`sleep`, or a wait with a timeout) and `TERMINATED`.
 **Interviewer follows up:** "Why a pool? Why not `new Thread` for every task?"
 
 </details>
@@ -159,6 +161,7 @@ Future<Boolean> fraud = pool.submit(() -> risk.ok(user));
 
 **Say it:** Creating a thread is expensive, and an unbounded number of threads exhausts memory and makes the OS spend its time switching. A `ThreadPoolExecutor` reuses a fixed set of threads, holds extra tasks in a queue and applies a rejection policy when the queue is full. For CPU-bound work, size the pool close to the core count. For work that mostly waits, a larger pool is fine, roughly cores x (1 + wait time / compute time) as a start, then measure.
 
+**The order a `ThreadPoolExecutor` uses:** With core size 5, max size 20 and a queue, a new task goes (1) to a new thread while fewer than 5 threads exist, (2) otherwise into the queue, and (3) only when the queue is full, to a new thread, up to 20. Beyond that the rejection policy runs. So with an unbounded `LinkedBlockingQueue`, step 3 never happens: at most 5 threads run and the max of 20 is never used. `newCachedThreadPool()` uses a `SynchronousQueue`, which holds nothing, so every task that finds no idle thread gets a new thread, with no upper limit. The default policy, `AbortPolicy`, throws `RejectedExecutionException`. `shutdown()` stops accepting tasks and lets queued ones finish. `shutdownNow()` also drops the queue and interrupts running tasks.
 **The trap in the factory methods:** `Executors.newFixedThreadPool(n)` uses an unbounded queue. Under a traffic spike the queue grows until the JVM runs out of memory, with no back-pressure. Build a `ThreadPoolExecutor` with a bounded `ArrayBlockingQueue` and a policy such as `CallerRunsPolicy`, which slows the producer down. Name your threads so a thread dump is readable.
 
 **Example (run on JDK 25.0.3):** A task that throws, submitted with `submit`, did not print anything. The exception was stored in the `Future` and appeared only when `get()` threw `ExecutionException` with the original as its cause. With `execute`, the exception reaches the thread's uncaught-exception handler instead. A fire-and-forget `submit` can therefore lose an error.
@@ -193,7 +196,9 @@ synchronized (m) { while (!ready) m.wait(); consume(); }    // consumer
 synchronized (m) { ready = true; m.notifyAll(); }           // producer
 ```
 
-**Virtual threads (Java 21, [JEP 444](https://openjdk.org/jeps/444)):** They are cheap enough to create one per blocking task, so you do not pool them. They help when the work mostly waits and give no gain for CPU-bound work. Before Java 24, blocking inside `synchronized` could pin the carrier thread ([C30](13-senior-lab/oops-why-design.md)).
+**`sleep` or `wait`:** `Thread.sleep` pauses the current thread and keeps any lock it holds. `wait` releases the object's monitor while it waits, which is why other threads can enter and call `notify`.
+**Deadlock:** It needs four conditions together: mutual exclusion, hold and wait, no preemption (a lock cannot be taken away) and a circular wait. Example: thread A locks account 1 and then wants account 2, while thread B locks account 2 and then wants account 1. Break the cycle by always locking in one fixed order (for example, the lower account id first), or use `tryLock` with a timeout and release what you hold when it fails. A thread dump (`jcmd <pid> Thread.print`) reports a deadlock and the locks involved.
+**Virtual threads (Java 21, [JEP 444](https://openjdk.org/jeps/444)):** They are cheap enough to create one per blocking task, so you do not pool them. They help when the work mostly waits and give no gain for CPU-bound work. They do not make the downstream resource bigger: if 10,000 virtual threads call a database whose connection pool has 10 connections, about 10 run and the rest wait for a connection, and the pool's timeout may fire. Limit concurrency on purpose with a `Semaphore` (or rely on the connection pool's wait) sized to what the database can take. Each virtual thread can have its own `ThreadLocal` values, so with a million threads a heavy `ThreadLocal` costs a lot of memory. Before Java 24, blocking inside `synchronized` could pin the carrier thread ([C30](13-senior-lab/oops-why-design.md)).
 
 **Interviewer follows up:** "How do you stop a thread?" *You ask it to stop. `interrupt()` sets a flag and makes blocking calls throw `InterruptedException`. The task must check the flag or catch the exception, clean up and return. If you catch `InterruptedException` and cannot rethrow it, call `Thread.currentThread().interrupt()` to restore the flag. `Thread.stop` can leave objects half updated, so it was deprecated long ago and throws `UnsupportedOperationException` since Java 20.*
 
@@ -227,6 +232,30 @@ Q: What is the risk of Executors.newFixedThreadPool(10) under a traffic spike?
 - It rejects every task
 - It runs tasks on the caller thread
 ? Build a ThreadPoolExecutor with a bounded queue and a rejection policy.
+Q: A ThreadPoolExecutor has core size 5, max size 20 and an unbounded LinkedBlockingQueue. Under heavy load, how many threads run?
+- 20, because max is the limit
++ 5, because tasks go to the queue once core threads are busy and the queue never fills
+- 1, because the queue serializes tasks
+- 25
+? Order: core threads, then the queue, then extra threads up to max only when the queue is full.
+Q: What does calling run() on a Thread object directly do?
+- Starts a new thread
++ Runs the method on the current thread, with no new thread
+- Throws IllegalThreadStateException
+- Starts a daemon thread
+? Only start() creates a thread.
+Q: Two threads each hold one lock and wait for the other's. Which change removes the deadlock?
+- Add more threads
++ Make every thread take the locks in the same fixed order
+- Replace notify with notifyAll
+- Call Thread.sleep before locking
+? A fixed lock order breaks the circular wait.
+Q: 10,000 virtual threads call a database with a pool of 10 connections. What happens?
+- All 10,000 run queries at once
++ About 10 run and the rest wait, so limit concurrency with a Semaphore or the pool wait
+- The JVM creates more connections
+- The virtual threads are rejected
+? Virtual threads make waiting cheap. They do not add database capacity.
 
 Q: Which of these does ReentrantLock offer that synchronized does not?
 - Mutual exclusion

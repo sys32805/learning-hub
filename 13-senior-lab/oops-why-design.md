@@ -147,6 +147,8 @@ record Booking(String id, int seats, List<String> names) {
 
 **Say it:** A record is part of the language: no annotation processor, no IDE plugin, and the semantics are in the JLS. Lombok `@Value` is similar on older Java versions. Records cannot extend a class, cannot have extra instance fields and have final fields. So they do not fit JPA entities, which need a no-argument constructor, mutable state and a subclass proxy for lazy loading. They fit DTOs, query projections, events and values such as `Money`. Jackson supports records since 2.12.
 
+**More record rules:** A record cannot extend a class (it extends `java.lang.Record`) but can implement interfaces. The generated `equals` compares an array component by reference, so use a `List` or override `equals`. You can override an accessor, for example to return a copy.
+
 **Example:** A Spring Data projection `record OrderSummary(String id, long total)` used in a JPQL constructor expression works. `@Entity record Order(...)` does not.
 
 **Interviewer follows up:** "What does sealed add?"
@@ -246,6 +248,8 @@ Q: A permitted subclass of a sealed interface declares none of final, sealed or 
 | Decorator | Subclassing to add behaviour | Behaviour is stacked, such as buffering plus compression |
 | Observer | Direct calls to every listener | Unknown number of listeners |
 
+Factory Method and Abstract Factory are different. A factory method is one method that returns one product and lets a subclass or a config choose the class (`List.of(...)`, `Calendar.getInstance()`). An abstract factory is an interface that creates a family of related products that must match, such as a `UiFactory` with `createButton()` and `createCheckbox()` where a Windows factory returns only Windows widgets.
+
 **Example (strategy with Spring):**
 
 ```java
@@ -268,7 +272,7 @@ interface FeeRule { boolean supports(String method); long fee(long amount); }
 
 **Say it:** With two cases that will not grow, an `if` or a `switch` is easier to read than an interface, two classes and wiring. A pattern pays when a new case is added often, by different people, or must be added without touching existing code. Decide by the change history: if the `if` chain was edited every sprint, switch to a strategy.
 
-**Example:** `new BufferedReader(new InputStreamReader(in, UTF_8))` is a decorator in the JDK. You would not write `BufferedUtf8InputStreamReader extends ...` for every combination. That is where the pattern removes a class explosion.
+**Example:** `new BufferedInputStream(new FileInputStream(file))` and `new BufferedReader(new FileReader(file))` are decorators in the JDK: each wrapper has the same type as what it wraps and adds behaviour (buffering). You would not write `BufferedFileInputStream extends ...` for every combination. That is where the pattern removes a class explosion. `new InputStreamReader(in, UTF_8)` looks similar but is an adapter: it turns an `InputStream` (bytes) into a `Reader` (characters), so the type changes.
 
 **Interviewer follows up:** "Singleton is a pattern. Why do people call it an anti-pattern?"
 
@@ -318,10 +322,10 @@ Q: What is the main difference between a GoF Singleton and a Spring singleton be
 
 Q: Which JDK code is a decorator?
 - Integer.valueOf
-+ new BufferedReader(new InputStreamReader(in))
++ new BufferedReader(new FileReader(file))
 - Collections.sort
 - String.format
-? Each wrapper adds behaviour and has the same type as what it wraps.
+? BufferedReader wraps a Reader, is a Reader and adds buffering. InputStreamReader, by contrast, is an adapter from bytes to characters.
 ```
 
 ---
@@ -355,7 +359,7 @@ static int safe; static synchronized void inc() { safe++; }   // one thread at a
 <details>
 <summary>Model answer, example, next question</summary>
 
-**Say it:** The Java Memory Model defines a *happens-before* relation ([JLS 17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)). If action A happens-before action B, then B sees everything A did. Releasing a lock happens-before the next acquire of the same lock, so `synchronized` gives mutual exclusion plus visibility. A write to a `volatile` variable happens-before every later read of that variable, and this covers all the writes the thread made before the volatile write, not only the one variable. So `volatile` gives visibility and ordering, but it does not make a compound action atomic: `volatile int count; count++` still loses updates. `AtomicInteger.incrementAndGet()` uses a compare-and-set instruction, so it is atomic without a lock. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
+**Say it:** The Java Memory Model defines a *happens-before* relation ([JLS 17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)). If action A happens-before action B, then B sees everything A did. Releasing a lock happens-before the next acquire of the same lock, so `synchronized` gives mutual exclusion plus visibility. A write to a `volatile` variable happens-before every later read of that variable, and this covers all the writes the thread made before the volatile write, not only the one variable. So `volatile` gives visibility and ordering, but it does not make a compound action atomic: `volatile int count; count++` still loses updates. `AtomicInteger.incrementAndGet()` uses a compare-and-set instruction, so it is atomic without a lock. If the compare fails because another thread changed the value, the call reads again and retries, so under heavy contention on one counter many threads spin. `LongAdder` spreads the updates over several cells and sums them on read, which is faster for a hot counter (but its sum is not an atomic snapshot). A concurrent collection protects each call, not a sequence of calls: `if (!map.containsKey(k)) map.put(k, v)` on a `ConcurrentHashMap` can still insert twice. Use the single atomic call `putIfAbsent`, `computeIfAbsent` or `merge`. The simplest safe object is immutable: all fields `final`, so it can be shared freely ([C11](13-senior-lab/oops-why-contracts.md)).
 
 **Example (safe publication, run on JDK 25.0.3):**
 
