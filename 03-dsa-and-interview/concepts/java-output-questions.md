@@ -5,7 +5,7 @@
 
 **How to use this page.** Every section starts with questions. Read the code, decide the output in your head, then click an option. The explanation names the rule. Under each quiz, a hidden block ("Show all snippets with answers") holds the full code with the result written next to each line, so there is always an answer to open.
 
-**Java version.** All answers were run on JDK 25. Unless a question says otherwise, the behaviour is the same on Java 8 to 25. Version-dependent points are named where they appear (for example, pattern matching for `instanceof` needs Java 16 or later). Interviewers care about the reasoning, so explain the rule out loud.
+**Java version.** All answers were run on JDK 25. Unless a question says otherwise, the behaviour is the same on Java 8 to 25. Version-dependent points are named where they appear (for example, pattern matching for `instanceof` needs Java 16 or later, `Math.absExact` needs Java 15, and `List.of` and `Map.of` need Java 9, so the samples that use them do not compile on Java 8). Interviewers care about the reasoning, so explain the rule out loud.
 
 ---
 

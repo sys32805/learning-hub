@@ -1,6 +1,6 @@
 # Solutions: heap and priority queue
 
-**Back:** [Patterns and tracker](04-leetcode/patterns-tracker.md) | [Trees](04-leetcode/solutions/07-trees.md) | [Backtracking](04-leetcode/solutions/09-backtracking.md) | [Theory: heap](03-dsa-and-interview/algorithms/heap.md)
+**Back:** [Patterns and tracker](04-leetcode/patterns-tracker.md) | [Trees](04-leetcode/solutions/07-trees.md) | [Backtracking](04-leetcode/solutions/09-backtracking.md) | [Theory: algorithms](03-dsa-and-interview/algorithms/README.md)
 
 Problem 215 is in [my solutions](04-leetcode/solutions/00-my-solutions.md). This page answers the other five rows. Code is LeetCode style and was compiled and run on JDK 25.
 

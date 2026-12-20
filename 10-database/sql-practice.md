@@ -119,7 +119,7 @@ SELECT * FROM tree;
 - Functions on a column in `WHERE` (`WHERE YEAR(created_at) = 2025`) disable the index. Use a range: `created_at >= '2025-01-01' AND created_at < '2026-01-01'`.
 
 ## 6. Practice list (write each without looking)
-Write each query on paper first, then open the answer. Queries 1 to 5 and 10 are worked above, and the answer points to the section. Queries 6 to 9 are written out below. These were written for MySQL 8.0 or later and PostgreSQL 12 or later (window functions and CTEs need MySQL 8.0). They were not run against a database here, so run them on your own sample data before an interview.
+Write each query on paper first, then open the answer. Queries 1 to 5 and 10 are worked above, and the answer points to the section. Queries 6 to 9 are written out below. These were written for MySQL 8.0 or later and PostgreSQL 12 or later (window functions and CTEs need MySQL 8.0). Verification: the portable queries in sections 1 to 4 and the answers to practice queries 1 to 9 were run on SQLite 3.50.4 (through Python) with small sample tables, and the results matched the stated behaviour. Only SQLite was available, so MySQL and PostgreSQL were not run. Not run on any engine: the MySQL-only statements (`DELETE u1 FROM ... JOIN`, `DATE_SUB`, `DATE_FORMAT`, `CURDATE`) and the PostgreSQL `::int` and `PERCENTILE_CONT` forms. For query 6 the same date-minus-row-number idea was run with SQLite's `date(login_date, '-n day')`. Run the rest on your own sample data before an interview.
 
 **1. Nth highest salary.**
 <details>
