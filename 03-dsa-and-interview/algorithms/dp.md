@@ -129,4 +129,81 @@ int lcs(String a, String b) {
 ### What to say in the interview
 "The state is ..., the transition is ..., base case ..., time is states times transitions, space can drop to ... by keeping only the previous row."
 
+## Practice: cover the answer, then check
+Try each problem on paper first. Write the state, transition and base case in one line each before coding. Then open the answer. Coin change is already worked above. Code is LeetCode style and was compiled and run on JDK 25.
+
+#### 70. Climbing Stairs
+You climb 1 or 2 steps at a time. How many distinct ways reach step `n`? What are the answers for `n = 1, 2, 3, 5`? ([LeetCode 70](https://leetcode.com/problems/climbing-stairs/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+State: `ways(i) = ways(i-1) + ways(i-2)`, base `ways(0) = ways(1) = 1`. Only the last two values are needed, so keep two variables. O(n) time, O(1) space. Answers: 1, 2, 3, 8 (the Fibonacci sequence). For `n = 45` the answer is 1,836,311,903, which still fits in `int`.
+
+```java
+class Solution {
+    public int climbStairs(int n) {
+        int a = 1, b = 1;                                  // ways to reach step 0 and step 1
+        for (int i = 2; i <= n; i++) {
+            int c = a + b;
+            a = b;
+            b = c;
+        }
+        return b;
+    }
+}
+```
+</details>
+
+#### 198. House Robber
+You cannot rob two adjacent houses. Maximise the total. What is the answer for `[2,7,9,3,1]`? ([LeetCode 198](https://leetcode.com/problems/house-robber/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+State per house: best total if you rob it (`take`, which needs the best from before the previous house, `skip`), and best total if you do not (`skip`). O(n) time, O(1) space. Answer: 12 (rob 2, 9 and 1). An empty array gives 0.
+
+```java
+class Solution {
+    public int rob(int[] nums) {
+        int take = 0, skip = 0;                            // best total if the previous house was robbed / not robbed
+        for (int x : nums) {
+            int newTake = skip + x;
+            skip = Math.max(skip, take);
+            take = newTake;
+        }
+        return Math.max(take, skip);
+    }
+}
+```
+</details>
+
+#### 139. Word Break
+Can `s` be split into words from a dictionary (words may repeat)? What are the answers for `"leetcode"` with `["leet","code"]`, and for `"catsandog"` with `["cats","dog","sand","and","cat"]`? ([LeetCode 139](https://leetcode.com/problems/word-break/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+State: `dp[i]` is true when the first `i` characters can be split. `dp[i]` is true if some `j < i` has `dp[j]` true and `s[j..i)` is a word. Base: `dp[0] = true`. O(n²) pairs, and each `substring` plus hash lookup costs O(n), so O(n³) in the worst case; O(n) space. Answers: true, false. Put the dictionary in a `HashSet` first, or each lookup scans the list.
+
+```java
+class Solution {
+    public boolean wordBreak(String s, List<String> wordDict) {
+        Set<String> words = new HashSet<>(wordDict);
+        boolean[] dp = new boolean[s.length() + 1];
+        dp[0] = true;                                      // the empty prefix
+        for (int i = 1; i <= s.length(); i++) {
+            for (int j = 0; j < i; j++) {
+                if (dp[j] && words.contains(s.substring(j, i))) {
+                    dp[i] = true;
+                    break;
+                }
+            }
+        }
+        return dp[s.length()];
+    }
+}
+```
+</details>
+
 **Practice:** [LeetCode patterns, section 12](04-leetcode/patterns-tracker.md). Do them in the order listed.

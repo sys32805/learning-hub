@@ -186,3 +186,104 @@ O(n) because each index is pushed and popped once.
 | Prefix of strings | Trie |
 | Next greater / smaller | Monotonic stack |
 | Intervals | Sort by start, sweep |
+
+## Practice: cover the answer, then check
+Try each problem on paper first. Say which pattern from the table above applies and why. Then open the answer. Code is LeetCode style and was compiled and run on JDK 25. More problems for these patterns are in the [LeetCode tracker](04-leetcode/patterns-tracker.md).
+
+#### 78. Subsets
+Return all subsets of a list of distinct integers. How many subsets does `[1,2,3]` have, and in what order does this code produce them? ([LeetCode 78](https://leetcode.com/problems/subsets/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Backtracking: add the current path as an answer, then try each remaining element, recurse, and undo. 2^n subsets, so O(n · 2^n) time (each copy costs up to n). `[1,2,3]` has 8 subsets, produced as `[], [1], [1,2], [1,2,3], [1,3], [2], [2,3], [3]`. The classic bug is adding `cur` itself instead of a copy, so every entry ends up empty.
+
+```java
+class Solution {
+    public List<List<Integer>> subsets(int[] nums) {
+        List<List<Integer>> res = new ArrayList<>();
+        build(nums, 0, new ArrayList<>(), res);
+        return res;
+    }
+
+    private void build(int[] nums, int start, List<Integer> cur, List<List<Integer>> res) {
+        res.add(new ArrayList<>(cur));                     // copy the path
+        for (int i = start; i < nums.length; i++) {
+            cur.add(nums[i]);
+            build(nums, i + 1, cur, res);
+            cur.remove(cur.size() - 1);                    // undo the choice
+        }
+    }
+}
+```
+</details>
+
+#### 56. Merge Intervals
+Merge all overlapping intervals. What is the answer for `[[1,3],[2,6],[8,10],[15,18]]`, and for `[[1,4],[4,5]]`? ([LeetCode 56](https://leetcode.com/problems/merge-intervals/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Sort by start. Then either the next interval starts after the last merged one ends (a new interval), or it overlaps and extends the end to the larger of the two ends. O(n log n) time for the sort, O(n) space. Answers: `[[1,6],[8,10],[15,18]]` and `[[1,5]]` (touching intervals merge, so the gap test is a strict `<`). Compare starts with `Integer.compare`, not subtraction, to avoid overflow.
+
+```java
+class Solution {
+    public int[][] merge(int[][] intervals) {
+        Arrays.sort(intervals, (a, b) -> Integer.compare(a[0], b[0]));
+        List<int[]> out = new ArrayList<>();
+        for (int[] iv : intervals) {
+            if (out.isEmpty() || out.get(out.size() - 1)[1] < iv[0]) {
+                out.add(new int[] { iv[0], iv[1] });       // no overlap: start a new interval
+            } else {
+                int[] last = out.get(out.size() - 1);
+                last[1] = Math.max(last[1], iv[1]);        // overlap: extend the end
+            }
+        }
+        return out.toArray(new int[0][]);
+    }
+}
+```
+</details>
+
+#### 208. Implement Trie (Prefix Tree)
+Implement `insert(word)`, `search(word)` and `startsWith(prefix)` for lowercase words. ([LeetCode 208](https://leetcode.com/problems/implement-trie-prefix-tree/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Each node has 26 child slots and an `end` flag. `search` needs the last node to be an end of a word, `startsWith` only needs the path to exist. Each operation is O(L) for a word of length L, independent of how many words are stored. Memory is up to 26 pointers per node. After inserting `"apple"`: `search("app")` is false, `startsWith("app")` is true.
+
+```java
+class Trie {
+    private final Trie[] next = new Trie[26];
+    private boolean end;
+
+    public void insert(String word) {
+        Trie n = this;
+        for (char c : word.toCharArray()) {
+            if (n.next[c - 'a'] == null) n.next[c - 'a'] = new Trie();
+            n = n.next[c - 'a'];
+        }
+        n.end = true;
+    }
+
+    public boolean search(String word) {
+        Trie n = find(word);
+        return n != null && n.end;
+    }
+
+    public boolean startsWith(String prefix) {
+        return find(prefix) != null;
+    }
+
+    private Trie find(String s) {
+        Trie n = this;
+        for (char c : s.toCharArray()) {
+            n = n.next[c - 'a'];
+            if (n == null) return null;
+        }
+        return n;
+    }
+}
+```
+</details>

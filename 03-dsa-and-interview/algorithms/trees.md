@@ -132,4 +132,79 @@ TreeNode lca(TreeNode root, TreeNode p, TreeNode q) {
 - Serialize and deserialize: pre-order with null markers, or level order.
 - Morris traversal does in-order in O(1) space (rarely required).
 
+## Practice: cover the answer, then check
+Try each problem on paper first. Say what each recursive call returns before you code. Then open the answer. LeetCode supplies `class TreeNode { int val; TreeNode left, right; TreeNode(int val) { this.val = val; } }`. Code was compiled and run on JDK 25.
+
+#### 104. Maximum Depth of Binary Tree
+Return the number of nodes on the longest root-to-leaf path. What is the answer for the tree `3 / (9, 20 / (15, 7))`? ([LeetCode 104](https://leetcode.com/problems/maximum-depth-of-binary-tree/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+The depth of a node is 1 plus the larger depth of its children, and a null node has depth 0. O(n) time, O(h) stack space where h is the tree height (O(n) for a degenerate tree). Answer: 3. For a very deep (skewed) tree, use BFS by levels instead, to avoid `StackOverflowError`.
+
+```java
+class Solution {
+    public int maxDepth(TreeNode root) {
+        if (root == null) return 0;
+        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+    }
+}
+```
+</details>
+
+#### 226. Invert Binary Tree
+Mirror the tree: swap the left and right child of every node. ([LeetCode 226](https://leetcode.com/problems/invert-binary-tree/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Invert both subtrees, then swap the two pointers. O(n) time, O(h) space. A `null` root returns `null`. The order does not matter (swap first or recurse first), as long as you do not recurse on the old pointers after overwriting them.
+
+```java
+class Solution {
+    public TreeNode invertTree(TreeNode root) {
+        if (root == null) return null;
+        TreeNode left = invertTree(root.left);
+        TreeNode right = invertTree(root.right);
+        root.left = right;
+        root.right = left;
+        return root;
+    }
+}
+```
+</details>
+
+#### 102. Binary Tree Level Order Traversal
+Return the values level by level, as a list of lists. What is the answer for the tree in problem 104? ([LeetCode 102](https://leetcode.com/problems/binary-tree-level-order-traversal/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+BFS with a queue. Before processing a level, read `q.size()`: that is exactly the number of nodes on this level. O(n) time, O(w) space where w is the widest level. Answer: `[[3],[9,20],[15,7]]`. An empty tree returns an empty list, not a list with an empty list.
+
+```java
+class Solution {
+    public List<List<Integer>> levelOrder(TreeNode root) {
+        List<List<Integer>> res = new ArrayList<>();
+        if (root == null) return res;
+        Queue<TreeNode> q = new ArrayDeque<>();
+        q.add(root);
+        while (!q.isEmpty()) {
+            int size = q.size();                           // nodes on the current level
+            List<Integer> level = new ArrayList<>();
+            for (int i = 0; i < size; i++) {
+                TreeNode n = q.poll();
+                level.add(n.val);
+                if (n.left != null) q.add(n.left);
+                if (n.right != null) q.add(n.right);
+            }
+            res.add(level);
+        }
+        return res;
+    }
+}
+```
+</details>
+
 **Practice:** [LeetCode patterns, section 7](04-leetcode/patterns-tracker.md). Aim to write all of them without looking.

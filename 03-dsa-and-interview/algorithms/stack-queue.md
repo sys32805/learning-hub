@@ -108,4 +108,80 @@ Each index is pushed once and popped once, so the inner `while` costs O(n) in to
 - Circular buffer: array + head + count, modulo arithmetic.
 - Stack with `getMin` in O(1): keep `(value, minSoFar)`.
 
+## Practice: cover the answer, then check
+Try each problem on paper first. Say the approach and the complexity out loud, then open the answer. Code is LeetCode style and was compiled and run on JDK 25. It uses `ArrayDeque` as the stack, because the legacy `Stack` class is synchronized and slower.
+
+#### 20. Valid Parentheses
+Given a string of `()[]{}`, is it balanced? What are the answers for `"([]{})"`, `"(]"`, `"("` and `"]"`? ([LeetCode 20](https://leetcode.com/problems/valid-parentheses/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Push the closing bracket you expect for each opener. For a closer, the stack must be non-empty and its top must equal it. At the end the stack must be empty. O(n) time, O(n) space. Answers: true, false, false (unclosed opener left on the stack), false (closer with an empty stack).
+
+```java
+class Solution {
+    public boolean isValid(String s) {
+        Deque<Character> st = new ArrayDeque<>();
+        for (char c : s.toCharArray()) {
+            if (c == '(') st.push(')');
+            else if (c == '[') st.push(']');
+            else if (c == '{') st.push('}');
+            else if (st.isEmpty() || st.pop() != c) return false;
+        }
+        return st.isEmpty();
+    }
+}
+```
+</details>
+
+#### 155. Min Stack
+Design a stack with `push`, `pop`, `top` and `getMin`, all in O(1). ([LeetCode 155](https://leetcode.com/problems/min-stack/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Store the minimum so far next to each value. The minimum after a pop is then already known: it is the pair now on top. O(1) per operation, O(n) space.
+
+```java
+class MinStack {
+    private final Deque<int[]> st = new ArrayDeque<>();    // each entry: {value, min of the stack up to here}
+
+    public void push(int val) {
+        int min = st.isEmpty() ? val : Math.min(val, st.peek()[1]);
+        st.push(new int[] { val, min });
+    }
+    public void pop() { st.pop(); }
+    public int top() { return st.peek()[0]; }
+    public int getMin() { return st.peek()[1]; }
+}
+```
+</details>
+
+#### 739. Daily Temperatures
+For each day, how many days until a warmer temperature (0 if none)? What is the answer for `[73,74,75,71,69,72,76,73]`? ([LeetCode 739](https://leetcode.com/problems/daily-temperatures/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Monotonic stack of indices whose temperatures are decreasing. When a warmer day arrives, pop every colder day and fill in its wait. Each index is pushed and popped once: O(n) time, O(n) space. Answer: `[1,1,4,2,1,1,0,0]`. Days left on the stack at the end keep the default 0.
+
+```java
+class Solution {
+    public int[] dailyTemperatures(int[] t) {
+        int[] res = new int[t.length];
+        Deque<Integer> st = new ArrayDeque<>();            // indices, temperatures decreasing
+        for (int i = 0; i < t.length; i++) {
+            while (!st.isEmpty() && t[st.peek()] < t[i]) {
+                int j = st.pop();
+                res[j] = i - j;
+            }
+            st.push(i);
+        }
+        return res;
+    }
+}
+```
+</details>
+
 **Practice:** [LeetCode patterns, section 4](04-leetcode/patterns-tracker.md).

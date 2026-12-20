@@ -119,4 +119,73 @@ return n + 1;
 - Quickselect finds the k-th element in O(n) average.
 - Sorting with a comparator: use `Integer.compare(a, b)`, never `a - b` (overflow).
 
+## Practice: cover the answer, then check
+Try each problem on paper first. Say the approach and the complexity out loud, then open the answer. Full written solutions for more array problems: [arrays and hashing](04-leetcode/solutions/01-arrays-hashing.md), [two pointers](04-leetcode/solutions/02-two-pointers.md). Code is LeetCode style and was compiled and run on JDK 25.
+
+#### 53. Maximum Subarray
+Find the contiguous subarray with the largest sum and return that sum. What is the answer for `[-2,1,-3,4,-1,2,1,-5,4]`, and for `[-3,-1]`? ([LeetCode 53](https://leetcode.com/problems/maximum-subarray/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Kadane's algorithm. At each element, either extend the previous run or start a new run here. Keep the best seen. O(n) time, O(1) space. The first input gives 6 (subarray `[4,-1,2,1]`). The second gives -1, which is why `best` starts at `nums[0]` and not at 0 (an all-negative array must still return its largest element).
+
+```java
+class Solution {
+    public int maxSubArray(int[] nums) {
+        int cur = nums[0], best = nums[0];
+        for (int i = 1; i < nums.length; i++) {
+            cur = Math.max(nums[i], cur + nums[i]);        // extend the run or restart here
+            best = Math.max(best, cur);
+        }
+        return best;
+    }
+}
+```
+</details>
+
+#### 88. Merge Sorted Array
+`nums1` has `m` real values followed by `n` zeros of spare room. Merge sorted `nums2` into it in place. What is the result for `nums1 = [1,2,3,0,0,0]`, `m = 3`, `nums2 = [2,5,6]`, `n = 3`? ([LeetCode 88](https://leetcode.com/problems/merge-sorted-array/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Fill from the back so nothing unread is overwritten: the largest remaining value goes to the last free slot. O(m + n) time, O(1) space. Result: `[1,2,2,3,5,6]`. When `nums2` runs out the rest of `nums1` is already in place, so the loop only runs while `j >= 0`. Edge: `m = 0` copies all of `nums2`.
+
+```java
+class Solution {
+    public void merge(int[] nums1, int m, int[] nums2, int n) {
+        int i = m - 1, j = n - 1, k = m + n - 1;
+        while (j >= 0) {
+            if (i >= 0 && nums1[i] > nums2[j]) nums1[k--] = nums1[i--];
+            else nums1[k--] = nums2[j--];
+        }
+    }
+}
+```
+</details>
+
+#### 283. Move Zeroes
+Move all zeros to the end in place, keeping the order of the other values. What does `[0,1,0,3,12]` become? ([LeetCode 283](https://leetcode.com/problems/move-zeroes/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Two pointers: `w` marks where the next non-zero belongs, `r` scans. Swap each non-zero into place. One pass, O(n) time, O(1) space, and the minimum number of writes if you only write when `w != r`. Result: `[1,3,12,0,0]`. An all-zero or all-non-zero array works unchanged.
+
+```java
+class Solution {
+    public void moveZeroes(int[] nums) {
+        int w = 0;
+        for (int r = 0; r < nums.length; r++) {
+            if (nums[r] != 0) {
+                int t = nums[w]; nums[w] = nums[r]; nums[r] = t;
+                w++;
+            }
+        }
+    }
+}
+```
+</details>
+
 **Practice:** [LeetCode patterns, sections 1 and 2](04-leetcode/patterns-tracker.md).

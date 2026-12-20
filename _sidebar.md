@@ -114,6 +114,10 @@
   * [Overview](04-leetcode/README.md)
   * [Problems index](04-leetcode/Leetcode/README.md)
   * [Patterns and tracker](04-leetcode/patterns-tracker.md)
+  * [My solutions](04-leetcode/solutions/00-my-solutions.md)
+  * [Solutions: arrays and hashing](04-leetcode/solutions/01-arrays-hashing.md)
+  * [Solutions: two pointers](04-leetcode/solutions/02-two-pointers.md)
+  * [Solutions: sliding window](04-leetcode/solutions/03-sliding-window.md)
 * **LLD**
   * [LLD home](09-lld/README.md)
   * [LRU cache](09-lld/lru-cache.md)

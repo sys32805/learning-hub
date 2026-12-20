@@ -119,6 +119,119 @@ SELECT * FROM tree;
 - Functions on a column in `WHERE` (`WHERE YEAR(created_at) = 2025`) disable the index. Use a range: `created_at >= '2025-01-01' AND created_at < '2026-01-01'`.
 
 ## 6. Practice list (write each without looking)
-1. Nth highest salary, 2. duplicates, 3. employees with no department, 4. top N per group, 5. running total, 6. consecutive days login (use `date - ROW_NUMBER()` grouping trick), 7. pivot rows to columns with `CASE WHEN`, 8. second order per customer, 9. median, 10. hierarchy with recursive CTE.
+Write each query on paper first, then open the answer. Queries 1 to 5 and 10 are worked above, and the answer points to the section. Queries 6 to 9 are written out below. These were written for MySQL 8.0 or later and PostgreSQL 12 or later (window functions and CTEs need MySQL 8.0). They were not run against a database here, so run them on your own sample data before an interview.
+
+**1. Nth highest salary.**
+<details>
+<summary>Show answer</summary>
+
+See section 2: `SELECT DISTINCT salary ... ORDER BY salary DESC LIMIT 1 OFFSET N-1`, or `DENSE_RANK()` when ties must count as one rank.
+</details>
+
+**2. Find duplicate emails.**
+<details>
+<summary>Show answer</summary>
+
+See section 2: `GROUP BY email HAVING COUNT(*) > 1`.
+</details>
+
+**3. Employees with no department.**
+<details>
+<summary>Show answer</summary>
+
+```sql
+SELECT e.* FROM employee e LEFT JOIN department d ON d.id = e.dept_id WHERE d.id IS NULL;
+-- or, safe with NULLs and often clearer:
+SELECT e.* FROM employee e WHERE NOT EXISTS (SELECT 1 FROM department d WHERE d.id = e.dept_id);
+```
+This also returns employees whose `dept_id` is NULL, because the left join finds no match for them.
+</details>
+
+**4. Top N per group.**
+<details>
+<summary>Show answer</summary>
+
+See section 3: `ROW_NUMBER() OVER (PARTITION BY dept_id ORDER BY salary DESC)` in a subquery, then `WHERE rn <= N`. Use `DENSE_RANK` if tied salaries must all be kept.
+</details>
+
+**5. Running total.**
+<details>
+<summary>Show answer</summary>
+
+See section 3: `SUM(amount) OVER (ORDER BY created_at)`. If two rows share the same `created_at`, the default frame (`RANGE`) gives both the same total. Add `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` or a unique tie-breaker column for a strict row-by-row total.
+</details>
+
+**6. Users who logged in on 3 or more consecutive days** (table `logins(user_id, login_date)`).
+<details>
+<summary>Show answer</summary>
+
+Idea: for each user, number the distinct login dates 1, 2, 3, ... and subtract that number of days from the date. Dates in an unbroken run all give the same result, so group by it.
+
+```sql
+-- MySQL 8.0+
+SELECT user_id, MIN(login_date) AS start_date, MAX(login_date) AS end_date, COUNT(*) AS days
+FROM (
+  SELECT user_id, login_date,
+         DATE_SUB(login_date, INTERVAL ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) DAY) AS grp
+  FROM (SELECT DISTINCT user_id, login_date FROM logins) d
+) t
+GROUP BY user_id, grp
+HAVING COUNT(*) >= 3;
+```
+PostgreSQL: replace the `DATE_SUB(...)` expression with `login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::int`. The inner `DISTINCT` matters: two logins on the same day would otherwise break the trick.
+</details>
+
+**7. Pivot rows to columns** (total per customer, one column per order status).
+<details>
+<summary>Show answer</summary>
+
+```sql
+SELECT customer_id,
+       SUM(CASE WHEN status = 'PAID'     THEN amount ELSE 0 END) AS paid,
+       SUM(CASE WHEN status = 'REFUNDED' THEN amount ELSE 0 END) AS refunded,
+       SUM(CASE WHEN status = 'PENDING'  THEN amount ELSE 0 END) AS pending
+FROM orders
+GROUP BY customer_id;
+```
+The set of columns is fixed in the query. A dynamic pivot needs generated SQL.
+</details>
+
+**8. Second order of each customer.**
+<details>
+<summary>Show answer</summary>
+
+```sql
+SELECT * FROM (
+  SELECT o.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS rn
+  FROM orders o
+) t
+WHERE rn = 2;
+```
+The `id` in the `ORDER BY` makes the result deterministic when two orders share a timestamp. Customers with only one order are not returned.
+</details>
+
+**9. Median salary.**
+<details>
+<summary>Show answer</summary>
+
+```sql
+SELECT AVG(salary) AS median
+FROM (
+  SELECT salary,
+         ROW_NUMBER() OVER (ORDER BY salary) AS rn,
+         COUNT(*) OVER () AS cnt
+  FROM employee
+) t
+WHERE rn IN (FLOOR((cnt + 1) / 2.0), CEIL((cnt + 1) / 2.0));
+```
+With an odd count this picks the one middle row. With an even count it picks the two middle rows and averages them. In PostgreSQL you can also write `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY salary)`. MySQL has no built-in median function.
+</details>
+
+**10. Hierarchy with a recursive CTE.**
+<details>
+<summary>Show answer</summary>
+
+See section 4: `WITH RECURSIVE tree AS (anchor row UNION ALL rows joined to tree)`. Stop condition: the join returns no new rows. A cycle in the data would loop forever, so add a depth column and a limit in production.
+</details>
 
 Online practice: LeetCode Database section (SQL 50), HackerRank SQL, StrataScratch.

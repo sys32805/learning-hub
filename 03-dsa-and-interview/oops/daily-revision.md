@@ -53,4 +53,4 @@ Explain in 60 seconds each:
 
 - [OOPs home](03-dsa-and-interview/oops/README.md)  
 - [Advanced + code](03-dsa-and-interview/oops/04-advanced-oops-interview.md)  
-- [Basics Q&A](03-dsa-and-interview/oops/02-basics-interview.md)  
+- [Basics Q&A](03-dsa-and-interview/oops/01-oops-basics.md)  

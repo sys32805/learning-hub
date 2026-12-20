@@ -111,4 +111,78 @@ int expand(String s, int l, int r) {
 - `substring` is O(k) (copies since Java 7u6). `indexOf` is O(n*m) worst case. `contains` is the same.
 - Sorting a string is O(n log n). A count key avoids sorting (O(n)).
 
+## Practice: cover the answer, then check
+Try each problem on paper first. Say the approach and the complexity out loud, then open the answer. More string problems with written solutions: [arrays and hashing](04-leetcode/solutions/01-arrays-hashing.md) (anagrams) and [sliding window](04-leetcode/solutions/03-sliding-window.md). Code is LeetCode style and was compiled and run on JDK 25.
+
+#### 14. Longest Common Prefix
+Return the longest common prefix of an array of strings. What is the answer for `["flower","flow","flight"]`? ([LeetCode 14](https://leetcode.com/problems/longest-common-prefix/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Start with the first string as the prefix and shorten it until each other string starts with it. O(total characters) time, O(1) extra space. Answer: `"fl"`. If no string shares a first letter the prefix shrinks to `""`, and `startsWith("")` is true, so the loop stops.
+
+```java
+class Solution {
+    public String longestCommonPrefix(String[] strs) {
+        String prefix = strs[0];
+        for (int i = 1; i < strs.length; i++) {
+            while (!strs[i].startsWith(prefix)) prefix = prefix.substring(0, prefix.length() - 1);
+        }
+        return prefix;
+    }
+}
+```
+</details>
+
+#### 387. First Unique Character in a String
+Return the index of the first character that appears exactly once, or -1. What are the answers for `"leetcode"`, `"loveleetcode"` and `"aabb"`? ([LeetCode 387](https://leetcode.com/problems/first-unique-character-in-a-string/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Two passes: count every letter, then return the first index whose count is 1. O(n) time, O(1) space (26 counters, lowercase letters only). Answers: 0, 2, -1.
+
+```java
+class Solution {
+    public int firstUniqChar(String s) {
+        int[] cnt = new int[26];
+        for (int i = 0; i < s.length(); i++) cnt[s.charAt(i) - 'a']++;
+        for (int i = 0; i < s.length(); i++) if (cnt[s.charAt(i) - 'a'] == 1) return i;
+        return -1;
+    }
+}
+```
+</details>
+
+#### 5. Longest Palindromic Substring
+Return the longest palindromic substring. What is a valid answer for `"babad"`? ([LeetCode 5](https://leetcode.com/problems/longest-palindromic-substring/))
+
+<details>
+<summary>Show answer: approach, code, complexity</summary>
+
+Expand around each centre. Every palindrome has a centre that is either one character (odd length) or the gap between two characters (even length), so try both for each index. O(n²) time, O(1) space. (Manacher's algorithm is O(n) but rarely expected.) For `"babad"` both `"bab"` and `"aba"` are valid, this code returns `"bab"`.
+
+```java
+class Solution {
+    public String longestPalindrome(String s) {
+        int start = 0, end = 0;
+        for (int c = 0; c < s.length(); c++) {
+            int len = Math.max(expand(s, c, c), expand(s, c, c + 1));
+            if (len > end - start + 1) {
+                start = c - (len - 1) / 2;
+                end = c + len / 2;
+            }
+        }
+        return s.substring(start, end + 1);
+    }
+
+    private int expand(String s, int l, int r) {
+        while (l >= 0 && r < s.length() && s.charAt(l) == s.charAt(r)) { l--; r++; }
+        return r - l - 1;                                  // length of the palindrome found
+    }
+}
+```
+</details>
+
 **Practice:** [LeetCode patterns, sections 1, 3, 4](04-leetcode/patterns-tracker.md).
