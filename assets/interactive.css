@@ -22,6 +22,10 @@
 .lh-donebtn.on { background: #0f766e; color: #fff; }
 .sidebar-nav a.lh-done::after { content: " \2713"; color: #15803d; font-weight: 700; }
 
+.markdown-section input.lh-check { cursor: pointer; width: 16px; height: 16px; vertical-align: middle; margin-right: 6px; accent-color: #0f766e; }
+.markdown-section li.lh-checked { color: #5c6f66; }
+.markdown-section li.lh-checked > label, .markdown-section li.lh-checked > p { text-decoration: line-through; }
+
 .lh-prog { background: #e3ece8; border-radius: 999px; height: 12px; overflow: hidden; }
 .lh-prog-bar { background: #0f766e; height: 100%; transition: width .3s; }
 .lh-prog-text { font-size: 0.85rem; color: #5c6f66; margin-top: 6px; }

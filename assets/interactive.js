@@ -170,12 +170,44 @@
       '<div class="lh-prog-text">' + n + ' of ' + uniq.length + ' topics done (' + pct + '%). Saved in this browser only.</div>';
   }
 
+  /* ---------- markdown task-list checkboxes ---------- */
+  // Docsify renders "- [ ]" as disabled inputs. Enable them and save state per page.
+  var CHECK_STORE = 'learning-hub-checks-v1';
+  function loadChecks() {
+    try { return JSON.parse(localStorage.getItem(CHECK_STORE) || '{}'); } catch (e) { return {}; }
+  }
+  function enableCheckboxes(vm) {
+    var boxes = document.querySelectorAll('.markdown-section input[type="checkbox"]');
+    if (!boxes.length) return;
+    var page = currentPath(vm);
+    var all = loadChecks();
+    var saved = all[page] || {};
+    Array.prototype.forEach.call(boxes, function (box, i) {
+      var li = box.closest('li');
+      var label = li ? li.textContent.trim().slice(0, 80) : '';
+      var key = i + ':' + label;
+      box.disabled = false;
+      box.removeAttribute('disabled');
+      box.classList.add('lh-check');
+      if (Object.prototype.hasOwnProperty.call(saved, key)) box.checked = saved[key];
+      if (li) li.classList.toggle('lh-checked', box.checked);
+      box.addEventListener('change', function () {
+        var latest = loadChecks();
+        latest[page] = latest[page] || {};
+        latest[page][key] = box.checked;
+        try { localStorage.setItem(CHECK_STORE, JSON.stringify(latest)); } catch (e) {}
+        if (li) li.classList.toggle('lh-checked', box.checked);
+      });
+    });
+  }
+
   /* ---------- plugin ---------- */
   function plugin(hook, vm) {
     hook.doneEach(function () {
       Array.prototype.slice.call(document.querySelectorAll('pre[data-lang="quiz"]')).forEach(buildQuiz);
       buildMermaid(Array.prototype.slice.call(document.querySelectorAll('pre[data-lang="mermaid"]')));
       addDoneButton(vm);
+      enableCheckboxes(vm);
       var done = loadDone();
       markSidebar(done);
       fillHomeProgress();
