@@ -10,7 +10,7 @@
 |-----|--------|-------------------|
 | 1 | [Core basics](05-spring-boot/interview/core-basics.md) | Boot vs Spring, auto-config flow, starters, profiles, Actuator, architecture |
 | 2 | [Annotations](05-spring-boot/interview/annotations.md) | Every major annotation with **why + where + tricks** |
-| 3 | [IoC / DI / Beans](05-spring-boot/interview/ioc-di.md) | Lifecycle, scopes, proxies, circular deps |
+| 3 | [IoC / DI / Beans](05-spring-boot/interview/ioc-di.md) | Lifecycle, scopes, proxies, circular deps. Start with the [Bean resolver](05-spring-boot/interview/bean-resolver.md) decision tree |
 | 4 | [REST & Web](05-spring-boot/interview/rest-web.md) | Request flow, DTO, status codes, advice, filters |
 | 5 | [JPA / Hibernate](05-spring-boot/interview/jpa-hibernate.md) | Mapping, TX, N+1, OSIV, migrations |
 | 6 | [Security](05-spring-boot/interview/security.md) | Authn/Authz, filter chain, JWT, method security |

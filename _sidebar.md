@@ -55,6 +55,7 @@
   * [WHY answers](05-spring-boot/interview/why-answers.md)
   * [Daily revision](05-spring-boot/interview/daily-revision.md)
   * [Annotations](05-spring-boot/interview/annotations.md)
+  * [Bean resolver: @Bean vs stereotypes](05-spring-boot/interview/bean-resolver.md)
   * [Core basics](05-spring-boot/interview/core-basics.md)
   * [IoC / DI](05-spring-boot/interview/ioc-di.md)
   * [REST & Web](05-spring-boot/interview/rest-web.md)
